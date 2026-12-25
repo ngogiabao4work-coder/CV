@@ -1,0 +1,14 @@
+{
+  "name": "radar-thuc-tap",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Gom tin thực tập, so với CV, theo dõi nơi đã nộp. Chạy trên máy của bạn.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.js\""
+  },
+  "engines": { "node": ">=22.13.0" },
+  "optionalDependencies": { "playwright-core": "1.66.0" }
+}
