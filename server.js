@@ -20,12 +20,13 @@ function mo() {
 }
 
 // Đã có một cửa sổ app đang chạy thì chỉ mở trình duyệt, không chạy hai bản trên cùng dữ liệu.
-const dangChay = await fetch(`${diaChi}/api/song`, { signal: AbortSignal.timeout(1500) }).then((r) => r.json()).catch(() => null);
-if (dangChay?.app === 'radar-thuc-tap') {
+const laAppMinh = () => fetch(`${diaChi}/api/song`, { signal: AbortSignal.timeout(1500) }).then((r) => r.json()).then((o) => o?.app === 'radar-thuc-tap').catch(() => false);
+function dungBanDangChay() {
   console.log(`App đang chạy sẵn ở ${diaChi}`);
   mo();
   process.exit(0);
 }
+if (await laAppMinh()) dungBanDangChay();
 
 let app;
 try {
@@ -34,7 +35,12 @@ try {
   console.error('Không mở được dữ liệu:', e.message);
   process.exit(1);
 }
-app.may.on('error', (e) => {
+app.may.on('error', async (e) => {
+  // Bấm đúp hai lần thật nhanh: bản kia vừa chiếm cổng, chờ nó lên rồi dùng chung.
+  if (e.code === 'EADDRINUSE') for (let i = 0; i < 5; i++) {
+    if (await laAppMinh()) dungBanDangChay();
+    await new Promise((r) => setTimeout(r, 300));
+  }
   console.error(e.code === 'EADDRINUSE' ? `Cổng ${cong} đang bị chương trình khác dùng. Đặt biến RADAR_CONG sang số khác rồi mở lại.` : e.message);
   process.exit(1);
 });

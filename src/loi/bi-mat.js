@@ -9,7 +9,9 @@ export function moBiMat(thuMuc) {
   const tep = join(thuMuc, 'bi-mat.json');
   const doc = () => {
     try {
-      return JSON.parse(readFileSync(tep, 'utf8'));
+      const o = JSON.parse(readFileSync(tep, 'utf8'));
+      if (typeof o !== 'object' || o === null || Array.isArray(o)) return {};
+      return Object.fromEntries(Object.entries(o).filter(([k, v]) => TEN.has(k) && typeof v === 'string'));
     } catch {
       return {};
     }

@@ -41,7 +41,7 @@ export function taoApp({ thuMuc = join(GOC, 'data'), cong = 4180, homNayGia = nu
     ['GET', '/api/song', () => ({ app: 'radar-thuc-tap', phien_ban: PHIEN_BAN })],
     ['GET', '/api/khoi-dong', ({ ma }) => ({ ma_phien: ma, phien_ban: PHIEN_BAN, hom_nay: app.homNay(), cai_dat: app.caiDat.tatCa(), bi_mat: biMat.co() })],
     ['PUT', '/api/cai-dat', ({ body }) => {
-      for (const [k, v] of Object.entries(body)) app.caiDat.dat(k, v);
+      app.caiDat.datNhieu(body);
       return { cai_dat: app.caiDat.tatCa() };
     }],
     ['PUT', '/api/bi-mat', ({ body }) => {

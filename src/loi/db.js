@@ -1,8 +1,11 @@
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, existsSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { Loi } from './loi.js';
-import { homNay } from './ngay.js';
+import { homNay, ngayHopLe } from './ngay.js';
+import { linkSach, linkChuan } from './chu.js';
+import { laCaiDat, caiDatDung } from './cai-dat.js';
+import { giaoDich } from './giao-dich.js';
 
 // Mỗi phần tử là một lần nâng cấp. Chỉ thêm vào cuối, không sửa cái cũ.
 const NANG_CAP = [
@@ -104,28 +107,26 @@ export function moDb(thuMuc) {
     throw new Loi('db_moi_hon', 'Dữ liệu này thuộc bản app mới hơn. Hãy cập nhật app rồi mở lại.');
   }
   if (cu > 0 && cu < PHIEN_BAN_DB) chupLai(db, thuMuc, `truoc-nang-cap-${cu}`);
-  for (let v = cu; v < PHIEN_BAN_DB; v++) giaoDich(db, () => db.exec(NANG_CAP[v] + `; PRAGMA user_version = ${v + 1};`));
+  for (let v = cu; v < PHIEN_BAN_DB; v++)
+    giaoDich(db, () => {
+      // Hai bản mở cùng lúc: bản kia có thể vừa nâng cấp xong trong lúc mình chờ khoá.
+      if (db.prepare('PRAGMA user_version').get().user_version > v) return;
+      db.exec(NANG_CAP[v] + `; PRAGMA user_version = ${v + 1};`);
+    });
   return db;
 }
 
-/** Chạy fn trong một giao dịch: lỗi thì trả lại nguyên trạng. */
-export function giaoDich(db, fn) {
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const r = fn();
-    db.exec('COMMIT');
-    return r;
-  } catch (e) {
-    db.exec('ROLLBACK');
-    throw e;
-  }
-}
+export { giaoDich };
 
 /** Chụp cả CSDL ra data/sao-luu. Trả về tên tệp. */
 export function chupLai(db, thuMuc, nhan) {
   let ten = `${nhan}.db`;
   for (let i = 2; existsSync(join(thuMuc, 'sao-luu', ten)); i++) ten = `${nhan}-${i}.db`;
-  db.prepare('VACUUM INTO ?').run(join(thuMuc, 'sao-luu', ten));
+  // Ghi ra tên tạm trước: tắt máy giữa chừng thì không để lại bản dở mang tên thật.
+  const tam = join(thuMuc, 'sao-luu', `${nhan}.dang-ghi`);
+  rmSync(tam, { force: true });
+  db.prepare('VACUUM INTO ?').run(tam);
+  renameSync(tam, join(thuMuc, 'sao-luu', ten));
   return ten;
 }
 
@@ -142,24 +143,71 @@ export function xuatTatCa(db) {
   return { loai: 'radar-thuc-tap', phien_ban: PHIEN_BAN_DB, xuat_luc: new Date().toISOString(), bang: Object.fromEntries(BANG.map((b) => [b, db.prepare(`SELECT * FROM ${b}`).all()])) };
 }
 
-/** Nạp lại từ tệp xuất. Chụp bản hiện tại trước; sai một dòng là giữ nguyên dữ liệu cũ. */
+const hong = (b) => new Loi('nap_hong', `Tệp sao lưu có chỗ hỏng ở phần "${b}" nên chưa nạp gì. Dữ liệu cũ còn nguyên.`);
+const laObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+const COT_JSON = { nguon: { cau_hinh: laObj }, tin: { phieu: laPhieu }, viec: { ky_nang: (v) => Array.isArray(v) && v.every((x) => typeof x === 'string') } };
+const COT_NGAY = { tin: ['han_nop', 'dang_ngay'], don: ['gui_ngay', 'hoi_lai_ngay', 'tra_loi_ngay'], su_kien: ['ngay'], bai_dang: ['dang_ngay', 'lam_moi_ngay'], lien_he: ['ngay'], ai_dung: ['ngay'] };
+const COT_LUC = { nguon: ['lan_cuoi', 'lan_ok'], luot_gom: ['bat_dau', 'ket_thuc'], tin: ['thay_luc', 'doc_luc'], viec: ['tao_luc'], ky_nang_toi: ['sua_luc'] };
+
+function laPhieu(v) {
+  return laObj(v) && (v.yeu_cau === undefined || (Array.isArray(v.yeu_cau) && v.yeu_cau.every(laObj))) && ['noi_lam', 'han_nop', 'thoi_gian', 'sinh_vien', 'tro_cap', 'cach_nop', 'goc'].every((k) => v[k] === undefined || v[k] === null || laObj(v[k]));
+}
+
+/** Tệp nạp vào là dữ liệu lạ: kiểm từng dòng, sai thì từ chối cả tệp. Trả về dòng đã dọn. */
+function kiemDong(b, dong) {
+  if (!laObj(dong)) throw hong(b);
+  const d = { ...dong };
+  for (const [c, dung] of Object.entries(COT_JSON[b] ?? {})) {
+    if (d[c] === null || d[c] === undefined) continue;
+    let v;
+    try {
+      v = JSON.parse(d[c]);
+    } catch {
+      throw hong(b);
+    }
+    if (!dung(v)) throw hong(b);
+  }
+  for (const c of COT_NGAY[b] ?? []) if (d[c] !== null && d[c] !== undefined && !ngayHopLe(d[c])) throw hong(b);
+  for (const c of COT_LUC[b] ?? []) if (d[c] !== null && d[c] !== undefined && (typeof d[c] !== 'string' || Number.isNaN(Date.parse(d[c])))) throw hong(b);
+  if ((b === 'tin' || b === 'bai_dang') && d.link) d.link = linkSach(d.link);
+  if (b === 'tin') d.link_chuan = d.link ? linkChuan(d.link) : null;
+  if (b === 'cai_dat') {
+    if (!laCaiDat(d.khoa)) return null; // cài đặt của bản khác: bỏ qua
+    let v;
+    try {
+      v = JSON.parse(d.gia_tri);
+    } catch {
+      throw hong(b);
+    }
+    if (!caiDatDung(d.khoa, v)) throw hong(b);
+  }
+  return d;
+}
+
+/** Nạp lại từ tệp xuất. Kiểm hết, chụp bản hiện tại, rồi mới thay; sai một dòng là giữ nguyên dữ liệu cũ. */
 export function napTatCa(db, thuMuc, goi) {
-  if (goi?.loai !== 'radar-thuc-tap' || typeof goi.bang !== 'object' || !goi.bang) throw new Loi('tep_la', 'Đây không phải tệp sao lưu của Radar Thực Tập.');
+  if (goi?.loai !== 'radar-thuc-tap' || !laObj(goi.bang)) throw new Loi('tep_la', 'Đây không phải tệp sao lưu của Radar Thực Tập.');
   if (goi.phien_ban !== PHIEN_BAN_DB) throw new Loi('khac_ban', 'Tệp sao lưu thuộc bản app khác, chưa nạp được.');
-  for (const b of BANG) if (!Array.isArray(goi.bang[b])) throw new Loi('tep_thieu', `Tệp sao lưu thiếu phần "${b}".`);
+  const sachSe = {};
+  for (const b of BANG) {
+    if (!Array.isArray(goi.bang[b])) throw new Loi('tep_thieu', `Tệp sao lưu thiếu phần "${b}".`);
+    sachSe[b] = goi.bang[b].map((d) => kiemDong(b, d)).filter(Boolean);
+  }
   const banCu = chupLai(db, thuMuc, `truoc-khi-nap-${homNay()}`);
+  let dangGhi = '';
   try {
     giaoDich(db, () => {
       db.exec('PRAGMA defer_foreign_keys = ON');
       for (const b of [...BANG].reverse()) db.exec(`DELETE FROM ${b}`);
       for (const b of BANG) {
+        dangGhi = b;
         const cot = db.prepare(`PRAGMA table_info(${b})`).all().map((c) => c.name);
         const them = db.prepare(`INSERT INTO ${b} (${cot.join(',')}) VALUES (${cot.map(() => '?').join(',')})`);
-        for (const d of goi.bang[b]) them.run(...cot.map((c) => (d[c] === undefined ? null : d[c])));
+        for (const d of sachSe[b]) them.run(...cot.map((c) => (d[c] === undefined ? null : d[c])));
       }
     });
-  } catch (e) {
-    throw new Loi('nap_hong', 'Tệp sao lưu có chỗ hỏng nên chưa nạp gì. Dữ liệu cũ còn nguyên.');
+  } catch {
+    throw hong(dangGhi);
   }
   return { ban_cu: banCu };
 }

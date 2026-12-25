@@ -1,0 +1,89 @@
+import { cachNgay, hienNgay } from '../loi/ngay.js';
+
+// Màn Hôm nay: đúng một việc nên làm, theo thứ tự ghi trong docs/THIET-KE.md.
+
+const HANG = { nen_nop: 0, hoi_them: 1, khoan: 2 };
+const theoHop = (a, b) => (HANG[a.ket] ?? 1) - (HANG[b.ket] ?? 1) || (b.diem_xep ?? 0) - (a.diem_xep ?? 0) || (a.con_ngay ?? 999) - (b.con_ngay ?? 999) || b.id - a.id;
+const theoHan = (a, b) => (a.con_ngay ?? 999) - (b.con_ngay ?? 999) || theoHop(a, b);
+
+const conMay = (n) => (n === 0 ? 'hôm nay là hạn cuối' : n === 1 ? 'mai hết hạn' : `còn ${n} ngày`);
+const tenTin = (t) => [t.tieu_de || 'Tin chưa rõ vị trí', t.cong_ty].filter(Boolean).join(', ');
+
+function khaiDieuKien(dk) {
+  return Object.values(dk ?? {}).some((v) => (Array.isArray(v) ? v.length > 0 : v !== null && v !== undefined && v !== ''));
+}
+
+export function moHomNay(app, don) {
+  const { db } = app;
+  const q = {
+    tin: db.prepare(`SELECT id FROM tin WHERE an = 0 AND trung_voi IS NULL AND trang_thai IN ('moi', 'giu', 'se_nop') AND (han_nop IS NULL OR han_nop >= ?) ORDER BY id DESC`),
+    coTin: db.prepare('SELECT 1 AS co FROM tin WHERE an = 0 AND trung_voi IS NULL LIMIT 1'),
+    coViec: db.prepare("SELECT 1 AS co FROM viec WHERE trang_thai = 'dung' LIMIT 1"),
+  };
+
+  /** Hồ sơ còn sống: đang chờ trả lời hoặc đang phỏng vấn. */
+  function kho(ds) {
+    const cho = ds.filter((d) => d.trang_thai === 'dang_cho').length;
+    const pv = ds.filter((d) => d.trang_thai === 'phong_van').length;
+    const muc_an_toan = Math.max(0, app.caiDat.lay('muc_an_toan'));
+    const dang_cho = cho + pv;
+    if (ds.some((d) => d.trang_thai === 'nhan')) return { dang_cho, muc_an_toan, can_them: 0, cau: 'Đã có nơi nhận bạn. Không cần gửi thêm nếu bạn chọn chỗ đó.' };
+    const can_them = Math.max(0, muc_an_toan - dang_cho);
+    const co = pv ? `Đang chờ ${cho} nơi, phỏng vấn ${pv} nơi` : dang_cho ? `Đang chờ ${cho} nơi` : 'Chưa có nơi nào đang chờ trả lời';
+    return { dang_cho, muc_an_toan, can_them, cau: can_them ? `${co}. Mức an toàn là ${muc_an_toan}, nên gửi thêm ${can_them} nơi.` : `${co}. Đủ mức an toàn (${muc_an_toan}).` };
+  }
+
+  return function homNay() {
+    const nay = app.homNay();
+    const ds = don.tatCa();
+    const tin = q.tin.all(nay).map((r) => app.doc.tomTat(app.doc.layTin(r.id)));
+    const seNop = tin.filter((t) => t.trang_thai === 'se_nop');
+    const canXem = tin.filter((t) => t.trang_thai === 'moi');
+    const giu = tin.filter((t) => t.trang_thai === 'giu');
+
+    const hoi_lai = ds
+      .filter((d) => d.trang_thai === 'dang_cho' && !d.tra_loi_ngay && !d.hoi_lai_xong && d.hoi_lai_ngay && d.hoi_lai_ngay <= nay)
+      .sort((a, b) => (a.hoi_lai_ngay < b.hoi_lai_ngay ? -1 : a.hoi_lai_ngay > b.hoi_lai_ngay ? 1 : a.id - b.id));
+    const sap_phong_van = ds
+      .filter((d) => d.trang_thai === 'phong_van')
+      .flatMap((d) => d.su_kien.filter((s) => s.loai === 'phong_van' && s.ngay >= nay).map((s) => ({ don_id: d.id, su_kien_id: s.id, cong_ty: d.cong_ty, vi_tri: d.vi_tri, ngay: s.ngay, con_ngay: cachNgay(nay, s.ngay), ghi_chu: s.ghi_chu })))
+      .sort((a, b) => a.con_ngay - b.con_ngay);
+    const k = kho(ds);
+
+    const viecTin = (t, loai, mo_ta, nut) => ({ loai, tieu_de: tenTin(t), mo_ta, tin_id: t.id, nut });
+    const chuHan = (t) => (t.han_nop ? `Hạn ${hienNgay(t.han_nop)}, ${conMay(t.con_ngay)}${t.han_xac_nhan ? '' : ' (hạn này bạn chưa xác nhận)'}.` : 'Tin không ghi hạn nộp.');
+
+    function chon() {
+      if (!khaiDieuKien(app.caiDat.lay('dieu_kien'))) return { loai: 'khai', tieu_de: 'Khai điều kiện đi làm', mo_ta: 'Đi làm được từ khi nào, mấy ngày một tuần, mấy tháng, ở đâu. Có những thứ này app mới biết tin nào hợp.', nut: 'Khai ngay' };
+      if (!q.coViec.get()) return { loai: 'khai', tieu_de: 'Thêm việc bạn đã làm', mo_ta: 'Dán CV vào là app tách thành từng việc để bạn chọn đúng hay sai.', nut: 'Dán CV' };
+
+      const gap = seNop.filter((t) => t.han_nop && t.con_ngay <= 3).sort(theoHan)[0];
+      if (gap) return viecTin(gap, 'nop', `${chuHan(gap)} ${gap.cau ?? ''}`.trim(), 'Mở để nộp');
+
+      const h = hoi_lai[0];
+      if (h) return { loai: 'hoi_lai', tieu_de: `Hỏi lại ${h.cong_ty}`, mo_ta: `Gửi ngày ${hienNgay(h.gui_ngay)}, ${cachNgay(h.gui_ngay, nay)} ngày rồi chưa thấy trả lời.`, don_id: h.id, ...(h.tin_id ? { tin_id: h.tin_id } : {}), nut: 'Mở để hỏi lại' };
+
+      const nop = [...seNop].sort(theoHop)[0];
+      if (nop) return viecTin(nop, 'nop', `${nop.cau ?? ''} ${chuHan(nop)}`.trim(), 'Mở để nộp');
+
+      if (k.can_them) {
+        const hop = (l) => l.filter((t) => t.ket !== 'khoan').sort(theoHop)[0];
+        const t = hop(canXem) ?? hop(giu);
+        if (t) return viecTin(t, 'xem', `${k.cau} Tin này hợp nhất trong các tin ${t.trang_thai === 'giu' ? 'bạn đang giữ' : 'chưa xem'}. ${t.cau ?? ''}`.trim(), 'Xem tin này');
+      }
+      if (canXem.length) return { loai: 'xem', tieu_de: `Còn ${canXem.length} tin chưa xem`, mo_ta: 'Xem nhanh, tin nào được thì chuyển sang "Sẽ nộp".', nut: 'Xem tin' };
+      if (!q.coTin.get()) return { loai: 'gom', tieu_de: 'Chưa có tin nào', mo_ta: 'Bấm gom để app đi tìm, hoặc dán một tin bạn đã thấy.', nut: 'Gom tin' };
+      if (k.can_them) return { loai: 'gom', tieu_de: 'Hết tin để chọn', mo_ta: `${k.cau} Gom thêm hoặc dán một tin bạn đã thấy.`, nut: 'Gom tin' };
+      return { loai: 'nghi', tieu_de: 'Hôm nay xong rồi', mo_ta: k.cau, nut: 'Xem nơi đã gửi' };
+    }
+
+    return {
+      viec_chinh: chon(),
+      sap_het_han: tin.filter((t) => t.han_nop && t.con_ngay <= 7).sort(theoHan).slice(0, 10),
+      hoi_lai,
+      cho_nop: seNop.sort(theoHan),
+      sap_phong_van,
+      kho: k,
+    };
+  };
+}
