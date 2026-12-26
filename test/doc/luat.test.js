@@ -32,7 +32,7 @@ test('hạn nói miệng ("hết tuần này") thì giữ câu, không tự tín
 test('tên công ty và vị trí nằm trong câu văn, cả tiếng Anh và không dấu', () => {
   for (const [s, ten, viTri] of cau.TEN) {
     const p = doc(s);
-    assert.equal(gap(p.cong_ty ?? ''), gap(ten), s);
+    assert.equal(gap(p.cong_ty ?? ''), gap(ten ?? ''), s);
     if (viTri !== '*') assert.equal(gap(p.vi_tri ?? ''), gap(viTri), s);
   }
 });
@@ -102,4 +102,36 @@ test('tin 200.000 ký tự, chữ lặp cố tình làm chậm: đọc dưới 2
     const ms = performance.now() - t0;
     assert.ok(ms < 2000, `${JSON.stringify(s)}: ${Math.round(ms)} ms`);
   }
+});
+
+test('tên công ty đi thẳng vào thư: tiêu đề mục hay mẩu câu thì thà để trống', () => {
+  for (const dau of ['THÔNG TIN', 'GIÁ TRỊ CỐT LÕI', 'Công ty có máy lạnh', 'Công ty tại Quận 7', 'WE ARE HIRING', 'Cong ty ho tro an trua']) {
+    const p = doc(`${dau}\nCần người phụ kho\nThực tập sinh kho`);
+    assert.equal(p.cong_ty, null, dau);
+  }
+});
+
+test('tên công ty có chữ trùng từ thường vẫn đọc được', () => {
+  for (const ten of ['Công ty Minh Mèo', 'Công ty Đông Hươu', 'Công ty Cổ phần Cơ khí Nam Sóc', 'Công ty Dược phẩm Cầy Hương', 'Công ty Bao bì Trong Veo']) assert.equal(doc(`${ten} đang tuyển thực tập sinh kho`).cong_ty, ten);
+});
+
+test('nhãn đứng trước, số lượng ở cuối không dính vào tên', () => {
+  const p = doc('Company / Công ty: Tiny Raft Logistics\nJob title / Vị trí: Customs Intern (1 người)');
+  assert.deepEqual([p.cong_ty, p.vi_tri], ['Tiny Raft Logistics', 'Customs Intern']);
+  assert.equal(doc('Vị trí: Thực tập sinh kho SL: 02').vi_tri, 'Thực tập sinh kho');
+});
+
+test('tiêu đề thư nằm trong ngoặc kép', () => {
+  assert.equal(doc('Thực tập sinh kho\nGửi CV về hr@a.example, tiêu đề mail ghi giúp mình "TTS kho - Họ tên"').cach_nop.tieu_de_thu, 'TTS kho - Họ tên');
+});
+
+test('ghép AI: chữ có thật trong tin thắng luật đoán, thua nguồn cho sẵn; chữ bịa thì bỏ', () => {
+  const chu = 'Mèo Mun và những người bạn\nTuyển thực tập sinh kho lạnh ca sáng\nĐi làm từ thứ 2 tới thứ 6, 8 giờ tới 17 giờ';
+  const luat = { ...doc(chu), cong_ty: 'Đoán Sai', vi_tri: 'Đoán Sai' };
+  const ai = { cong_ty: { chu: 'Mèo Mun', goc: 'Mèo Mun và những người bạn' }, vi_tri: { chu: 'thực tập sinh kho lạnh', goc: 'Tuyển thực tập sinh kho lạnh ca sáng' }, thoi_gian: { so_thang: null, ngay_tuan: null, toan_thoi_gian: true, bat_dau: null, goc: 'Đi làm từ thứ 2 tới thứ 6, 8 giờ tới 17 giờ' } };
+  const p = ghepAi(ai, luat, chu, { homNay: NAY });
+  assert.deepEqual([p.cong_ty, p.vi_tri, p.thoi_gian.toan_thoi_gian], ['Mèo Mun', 'Thực tập sinh kho lạnh', true]);
+  const q = ghepAi(ai, { ...luat, cong_ty: 'Trang Ghi Rõ' }, chu, { homNay: NAY, doan: ['vi_tri'] });
+  assert.deepEqual([q.cong_ty, q.vi_tri], ['Trang Ghi Rõ', 'Thực tập sinh kho lạnh']);
+  assert.equal(ghepAi({ cong_ty: { chu: 'Tập đoàn Bịa', goc: 'Mèo Mun và những người bạn' } }, luat, chu, { homNay: NAY }).cong_ty, 'Đoán Sai');
 });

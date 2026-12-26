@@ -35,6 +35,9 @@ const GIOI_THIEU = new RegExp(
   'gu',
 );
 
+// Tên gõ thường không nhãn ("làm cùng nguyễn hư cấu"): chỉ bắt được họ không trùng chữ thường nào khác
+const TEN_THUONG = /(?<![\p{L}\d])(?:nguyễn|huỳnh|nguyen(?!\s(?:lieu|vat|nhan|tac|ly|ban|tu|kho|phu|tem|chiec|khoi|to|mau|ngay|gia))|huynh)(?:\s\p{Ll}{1,7}){1,3}/gu;
+
 /**
  * @param {string} s
  * @param {string[]} ten những tên đã biết chắc (vd dòng đầu của CV)
@@ -56,7 +59,8 @@ export function anDanh(s, ten = []) {
     .replace(MA_TRAN, '[mã số]')
     .replace(DIA_CHI, '[địa chỉ]')
     .replace(GIOI_THIEU, '$1[tên]')
-    .replace(TEN_NGUOI, '[tên]');
+    .replace(TEN_NGUOI, '[tên]')
+    .replace(TEN_THUONG, '[tên]');
 }
 
 /** Còn thứ gì trông như thông tin cá nhân không. Dùng làm chốt cuối trước khi gửi. */

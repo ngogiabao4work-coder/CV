@@ -73,3 +73,22 @@ test('trang ghi một nơi, tiêu đề ghi nơi khác trong khu vực đã ch�
   assert.ok(app.doc.layTin(a.id).phieu.canh_bao.some((c) => /Nơi làm chưa khớp/.test(c)));
   assert.equal(luu('Thực tập sinh mua hàng', 'https://a.example/2').ket, 'an');
 });
+
+test('đọc lại bằng AI: tên đúng hơn vào cả danh sách; trường người dùng sửa tay còn nguyên', async (t) => {
+  const { app, ok } = await moApp(t);
+  const chu = 'Mèo Mun và những người bạn\nTuyển thực tập sinh kho lạnh ca sáng\nBiết Excel';
+  const { id } = await ok('POST', '/api/tin/dan', { chu });
+  app.ai.goi = async () => ({ cong_ty: { chu: 'Mèo Mun', goc: 'Mèo Mun và những người bạn' }, vi_tri: { chu: 'thực tập sinh kho lạnh', goc: 'Tuyển thực tập sinh kho lạnh ca sáng' } });
+  let tin = (await ok('POST', `/api/tin/${id}/doc-lai`, { bang: 'claude' })).tin;
+  assert.deepEqual([tin.cong_ty, tin.phieu.cong_ty, tin.tieu_de], ['Mèo Mun', 'Mèo Mun', 'Thực tập sinh kho lạnh']);
+  await ok('PATCH', `/api/tin/${id}`, { phieu: { cong_ty: 'Tiệm Mèo Mun' } });
+  for (const bang of ['claude', 'luat']) tin = (await ok('POST', `/api/tin/${id}/doc-lai`, { bang })).tin;
+  assert.deepEqual([tin.cong_ty, tin.phieu.cong_ty], ['Tiệm Mèo Mun', 'Tiệm Mèo Mun']);
+});
+
+test('nguồn cho sẵn tên công ty thì AI không thay', async (t) => {
+  const { app, ok } = await moApp(t);
+  const { id } = app.doc.luuTin({ nguon_ten: 'Trang A', tieu_de: 'Thực tập sinh kho lạnh', cong_ty: 'Công ty TNHH Mèo Mun', chu_goc: 'Mèo Mun và những người bạn tìm thực tập sinh kho\nBiết Excel', link: 'https://a.example/9' });
+  app.ai.goi = async () => ({ cong_ty: { chu: 'Mèo Mun', goc: 'Mèo Mun và những người bạn tìm thực tập sinh kho' } });
+  assert.equal((await ok('POST', `/api/tin/${id}/doc-lai`, { bang: 'claude' })).tin.cong_ty, 'Công ty TNHH Mèo Mun');
+});

@@ -114,8 +114,13 @@ export function moKhoTin(app) {
   async function docLai(id, bang = 'luat') {
     const t = layTin(id);
     const nay = app.homNay();
-    const neo = { dangNgay: t.dang_ngay, homNay: nay };
-    const luat = chuanPhieu(docTin(t.chu_goc, { tieu_de: t.tieu_de, cong_ty: t.cong_ty, noi_lam: t.noi_lam, link: t.link, dang_ngay: t.dang_ngay }, nay));
+    // Tên công ty, vị trí nào chỉ là app đoán lúc lưu (nguồn không cho sẵn) thì lần đọc này được đoán lại và AI được thay
+    const tran = docTin(t.chu_goc, {}, nay);
+    const doan = [];
+    if (t.nguon_ten === 'Tự dán' || !t.cong_ty || t.cong_ty === tran.cong_ty) doan.push('cong_ty');
+    if ([tran.vi_tri, cat(t.chu_goc.split('\n')[0], 200)].includes(t.tieu_de) || (t.nguon_ten === 'Tự dán' && t.phieu.goc.vi_tri && t.phieu.vi_tri === t.tieu_de)) doan.push('vi_tri');
+    const neo = { dangNgay: t.dang_ngay, homNay: nay, doan };
+    const luat = chuanPhieu(docTin(t.chu_goc, { tieu_de: doan.includes('vi_tri') ? '' : t.tieu_de, cong_ty: doan.includes('cong_ty') ? '' : t.cong_ty, noi_lam: t.noi_lam, link: t.link, dang_ngay: t.dang_ngay }, nay));
     // Hạn mà trang nguồn cho sẵn không nằm trong chữ tin: đọc lại không được làm mất.
     if (/^Trang tuyển dụng ghi/.test(t.phieu.goc.han_nop ?? '') && !luat.han_nop.ngay) {
       luat.han_nop = t.phieu.han_nop;
@@ -128,7 +133,16 @@ export function moKhoTin(app) {
       p.han_nop = moi.phieu.han_nop;
       p.goc.han_nop = moi.phieu.goc.han_nop;
     }
+    const tay = moi.phieu.sua_tay ?? [];
+    for (const k of tay) {
+      p[k] = moi.phieu[k];
+      if (k in p.goc) p.goc[k] = moi.phieu.goc[k];
+    }
+    if (tay.length) p.sua_tay = tay;
     ghiPhieu(id, p, bang);
+    // Danh sách và lời chào trong thư lấy từ hai cột này
+    const cot = { cong_ty: doan.includes('cong_ty') || tay.includes('cong_ty') ? (p.cong_ty ?? '') : moi.cong_ty, tieu_de: (doan.includes('vi_tri') || tay.includes('vi_tri')) && p.vi_tri ? p.vi_tri : moi.tieu_de };
+    if (cot.cong_ty !== moi.cong_ty || cot.tieu_de !== moi.tieu_de) db.prepare('UPDATE tin SET cong_ty = ?, tieu_de = ? WHERE id = ?').run(cot.cong_ty, cot.tieu_de, moi.id);
     return layTin(id);
   }
 
@@ -249,7 +263,11 @@ export function moKhoTin(app) {
     let phieu = null;
     if (o.phieu !== undefined) {
       if (typeof o.phieu !== 'object' || !o.phieu || Array.isArray(o.phieu)) throw new Loi('phieu_sai', 'Phiếu tin chưa đúng dạng.');
-      phieu = chuanPhieu({ ...t.phieu, ...o.phieu, goc: { ...t.phieu.goc, ...(o.phieu.goc ?? {}) } });
+      phieu = chuanPhieu({ ...t.phieu, ...o.phieu, goc: { ...t.phieu.goc, ...(o.phieu.goc ?? {}) }, sua_tay: t.phieu.sua_tay });
+      const doiTay = Object.keys(o.phieu).filter((k) => JSON.stringify(phieu[k]) !== JSON.stringify(t.phieu[k]));
+      phieu = chuanPhieu({ ...phieu, sua_tay: [...(t.phieu.sua_tay ?? []), ...doiTay] });
+      if (doiTay.includes('cong_ty')) dat.cong_ty = phieu.cong_ty ?? '';
+      if (doiTay.includes('vi_tri') && phieu.vi_tri) dat.tieu_de = phieu.vi_tri;
       dat.doc_bang = 'nguoi';
       dat.han_nop = phieu.han_nop.ngay;
     }

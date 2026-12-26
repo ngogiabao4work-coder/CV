@@ -113,3 +113,16 @@ export function tachCau(chuTho) {
   }
   return ra;
 }
+
+const TIN_KHAC = /^\W*(?:(?:cac |nhung |xem (?:them )?)*(?:viec lam|viec|cong viec|tin tuyen dung|tin|co hoi viec lam|co hoi)(?: lam)? (?:tuong tu|lien quan|goi y|khac (?:cua|cung|tai|tu) .*|cung (?:cong ty|nganh|nha tuyen dung).*|co the ban (?:quan tam|thich))|co the ban (?:quan tam|cung thich|se thich).*|goi y (?:viec lam|cho ban).*|(?:similar|related|recommended|more|other) (?:jobs?|positions?|openings?|roles?|opportunities)(?: (?:for you|at|from|you).*)?|(?:jobs?|people) (?:you (?:may|might)|also viewed).*|you (?:may|might) also (?:like|be interested).*)\W*(?:\(\d+\)\W*)?$/;
+/** Chép cả trang thì cuối trang có "Việc làm tương tự": đó là tin của nơi khác, hạn và yêu cầu ở đó không được lẫn vào tin này. */
+export function boTinKhac(chu) {
+  const dong = String(chu ?? '').split('\n');
+  let dai = 0;
+  for (let i = 0; i < dong.length; i++) {
+    const d = dong[i].trim();
+    if (dai > 150 && d.length < 70 && TIN_KHAC.test(gap(d))) return dong.slice(0, i).join('\n');
+    dai += d.length;
+  }
+  return chu;
+}

@@ -99,3 +99,13 @@ test('Thiếu: nhiều nhất 3 thứ, đếm từ tin nộp được, bỏ dầ
   cv = await ok('GET', '/api/cv');
   assert.ok(!cv.thieu.some((x) => x.id === 'excel'), JSON.stringify(cv.thieu.map((x) => [x.id, x.kieu])));
 });
+
+test('số liệu giữ đơn vị tiền, bỏ chữ nối; dấu [ ] và thời gian của CV', () => {
+  assert.equal(laySoLieu('Saved ~VND 230M in stock cost'), '~VND 230M');
+  assert.equal(laySoLieu('Reduced error to 8.57% vs last year'), '8.57%');
+  assert.match(laySoLieu('Tiết kiệm 230tr so với năm trước'), /230tr$/);
+  const [v] = nhapCv('PROJECTS\nInventory Model | Late 2025 – Present\n- [Built] an ABC table for [320] SKUs in Excel').viec;
+  assert.equal(v.ten, 'Built an ABC table for 320 SKUs in Excel');
+  assert.equal(v.so_lieu, '320 SKUs');
+  assert.match(v.mo_ta, /Late 2025 – Present/);
+});

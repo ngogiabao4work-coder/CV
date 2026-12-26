@@ -2,8 +2,9 @@
 import { randomBytes } from 'node:crypto';
 import { cat, khoa, sach, linkSach } from '../loi/chu.js';
 import { hienNgay, ngayHopLe } from '../loi/ngay.js';
-import { gap, chuanDong } from './cau.js';
+import { boTinKhac, gap, chuanDong } from './cau.js';
 import { DANH_MUC, kyNang, tenKyNang, timKyNang } from './ky-nang.js';
+import { chotCongTy, chotViTri } from './luat.js';
 import { timNgay, chotNgay } from './ngay-tin.js';
 import { chuanPhieu } from './phieu.js';
 import { TEN_VUNG, timVung } from './vung.js';
@@ -49,9 +50,10 @@ const deSo = (s) => khoa(sach(s).split('\n').map(chuanDong).join('\n'));
 
 /**
  * Kiểm kết quả AI với nguyên văn tin rồi ghép với phiếu đọc bằng luật.
+ * doan: tên công ty / vị trí nào mới chỉ là luật đoán. Nguồn cho sẵn hoặc người dùng sửa thì AI không được thay.
  * Câu gốc không có thật: bỏ trường đó của AI, giữ của luật (nếu có) và ghi cảnh báo.
  */
-export function ghepAi(ai, luat, chuGoc, { dangNgay = null, homNay }) {
+export function ghepAi(ai, luat, chuGoc, { dangNgay = null, homNay, doan = ['cong_ty', 'vi_tri'] }) {
   const than = ` ${deSo(chuGoc)} `;
   const that = (g) => {
     const k = typeof g === 'string' ? deSo(g) : '';
@@ -68,10 +70,12 @@ export function ghepAi(ai, luat, chuGoc, { dangNgay = null, homNay }) {
   };
 
   if (typeof ai.la_thuc_tap === 'boolean' && luat.la_thuc_tap === null) p.la_thuc_tap = ai.la_thuc_tap;
-  for (const [ten, k] of [['công ty', 'cong_ty'], ['vị trí', 'vi_tri']]) {
+  for (const [ten, k, chot] of [['công ty', 'cong_ty', chotCongTy], ['vị trí', 'vi_tri', chotViTri]]) {
     xet(ten, ai[k], (o, goc) => {
-      if (p[k] || !that(o.chu)) return;
-      p[k] = o.chu;
+      if ((p[k] && !doan.includes(k)) || !that(o.chu)) return;
+      const t = chot(sach(o.chu).replace(/\s*\n\s*/g, ' '));
+      if (!t) return;
+      p[k] = t;
       p.goc[k] = goc;
     });
   }
@@ -105,7 +109,7 @@ export function ghepAi(ai, luat, chuGoc, { dangNgay = null, homNay }) {
     const coSo = (n) => typeof n === 'number' && (so.has(n) || /\b(?:mot|hai|ba|bon|nam|sau|one|two|three|four|five|six|twelve)\b/.test(g));
     if (coSo(o.so_thang)) p.thoi_gian.so_thang = o.so_thang;
     if (coSo(o.ngay_tuan)) p.thoi_gian.ngay_tuan = o.ngay_tuan;
-    if (typeof o.toan_thoi_gian === 'boolean' && /full|part|toan|ban thoi gian/.test(g)) p.thoi_gian.toan_thoi_gian = o.toan_thoi_gian;
+    if (typeof o.toan_thoi_gian === 'boolean' && (/full|part|toan|ban thoi gian/.test(g) || (luat.thoi_gian.toan_thoi_gian === null && /ngay|\bgio\b|\bca\b|\bthu\b|tuan|days?\b|hours?|weeks?|shift|office/.test(g)))) p.thoi_gian.toan_thoi_gian = o.toan_thoi_gian;
     p.thoi_gian.chu = goc;
     p.goc.thoi_gian = goc;
   });
@@ -155,7 +159,7 @@ export function ghepAi(ai, luat, chuGoc, { dangNgay = null, homNay }) {
 }
 
 export async function docBangAi(app, bang, chuGoc, luat, neo) {
-  const k = khung('tin_tuyen', cat(chuGoc, 24_000));
+  const k = khung('tin_tuyen', cat(boTinKhac(chuGoc), 24_000));
   const kq = await app.ai.goi({ bang, viec: 'doc_tin', he_thong: loiDanDocTin(k, neo.homNay), du_lieu: k.chu, khuon: KHUON_TIN });
   return ghepAi(kq ?? {}, luat, chuGoc, neo);
 }

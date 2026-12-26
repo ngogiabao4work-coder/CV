@@ -57,6 +57,10 @@ Không bật AI thì app vẫn chạy đủ bốn phần, đọc tin bằng lu�
 - **Claude Code trên máy**: dùng gói Claude bạn đang có, không cần khoá. Ăn chung hạn mức với lúc bạn viết code. Cách này để dùng cho chính mình; đưa app cho người khác thì họ dùng Claude Code hoặc khoá của họ.
 - **Gemini**: cần khoá ở Google AI Studio. Gói miễn phí thì Google có thể dùng dữ liệu để cải thiện dịch vụ.
 
+Đọc đúng tới đâu, đo trên 8 tin hư cấu mà người viết bộ đọc chưa thấy trước: luật trên máy đúng 87% số mục, Claude (haiku) đúng 92%, mỗi tin khoảng 10 giây. Đo xong còn sửa một lỗi lấy nhầm hạn nộp ở mục "Việc làm tương tự". Vì vậy app luôn bắt bạn **bấm xác nhận hạn nộp** trước khi đưa vào lịch, và luôn chỉ ra câu gốc.
+
+Đổi cách đọc chỉ áp dụng cho tin mới. Tin đã lưu thì mở tin đó, bấm đọc lại.
+
 Hai mức riêng nhau: AI đọc **tin tuyển** (chữ công khai), và AI đọc **kỹ năng trong CV** (mặc định tắt, bạn phải tự bật).
 
 ## Dữ liệu của bạn

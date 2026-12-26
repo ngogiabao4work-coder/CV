@@ -23,6 +23,8 @@ const soTrong = (v, a, b) => (typeof v === 'number' && v >= a && v <= b ? v : nu
 const NHOM = new Set(['cung', 'cong_cu', 'ngoai_ngu', 'mem', 'dieu_kien']);
 const EMAIL = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{3,150}$/;
 
+const SUA_DUOC = new Set(['la_thuc_tap', 'cong_ty', 'vi_tri', 'noi_lam', 'thoi_gian', 'sinh_vien', 'tro_cap', 'cach_nop', 'yeu_cau']);
+
 export function chuanPhieu(o) {
   const p = PHIEU_TRONG();
   if (!o || typeof o !== 'object') return p;
@@ -51,6 +53,9 @@ export function chuanPhieu(o) {
       return [{ chu, loai: y.loai === 'co_thi_tot' ? 'co_thi_tot' : 'bat_buoc', ky_nang: kn?.id ?? null, nhom: kn?.nhom ?? (NHOM.has(y.nhom) ? y.nhom : 'mem'), goc: chuoi(y.goc, 1300), ...(typeof y.mot_trong === 'string' ? { mot_trong: y.mot_trong.slice(0, 8) } : {}) }];
     })
     .map((y, i) => ({ id: `y${i + 1}`, ...y }));
+  // Trường người dùng đã sửa tay: đọc lại tin không được ghi đè
+  const tay = Array.isArray(o.sua_tay) ? o.sua_tay.filter((k) => SUA_DUOC.has(k)) : [];
+  if (tay.length) p.sua_tay = [...new Set(tay)];
   for (const k of Object.keys(p.goc)) p.goc[k] = chuoi(o.goc?.[k], 1300);
   p.canh_bao = (Array.isArray(o.canh_bao) ? o.canh_bao : []).map((x) => chuoi(x)).filter(Boolean).slice(0, 12);
   return p;

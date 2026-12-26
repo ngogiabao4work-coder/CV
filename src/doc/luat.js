@@ -1,19 +1,19 @@
 // Bộ đọc tin bằng luật: chạy trên máy, đồng bộ, không tốn gì. Không thấy trong tin thì để null, không đoán.
 import { sach, cat, linkSach } from '../loi/chu.js';
 import { ngayHopLe, hienNgay } from '../loi/ngay.js';
-import { gap, tachCau } from './cau.js';
+import { boTinKhac, gap, tachCau } from './cau.js';
 import { timTrongCau, kyNang, tenKyNang } from './ky-nang.js';
 import { timNgay, chotNgay, timThang, chotThang } from './ngay-tin.js';
 import { docHan } from './han.js';
-import { tachTen, tenTrongCau, viTriTrongCau, laCauVan } from './ten-tin.js';
+import { tachTen, tenTrongCau, viTriTrongCau, laCauVan, congTyLamGi } from './ten-tin.js';
 import { timVung, TEN_VUNG } from './vung.js';
 import { PHIEU_TRONG } from './phieu.js';
 
 // ---------- Tiêu đề mục ----------
 const MUC = [
   ['co_thi_tot', /^(?:(?:(?:se )?(?:la |co )?(?:mot )?(?:diem cong|loi the)|(?:se )?(?:duoc )?uu tien|nice[ -]to[ -]haves?|preferred(?: qualifications?| skills?)?|good to have|bonus(?: points)?|it would be a plus|plus points?|desirable)\b)/],
-  ['yeu_cau', /^(?:yeu cau|requirements?|job requirements?|qualifications?|minimum qualifications?|basic qualifications?|tieu chi|tieu chuan|dieu kien|ky nang|skills?|must[ -]haves?|who you are|who are you|who we are looking for|what you(?:'ll)? (?:will )?(?:need|bring)|what we(?:'re| are)? look(?:ing)? for|who (?:are|do) we look(?:ing)? for|what we need|your profile|your qualifications?|your skills|about you|profile|candidate|ung vien|chan dung|ban (?:can|la|co)\b|chung toi (?:can|tim|mong)|doi tuong|trinh do|education|experience|kinh nghiem|kien thuc|who can apply|we are looking for|you (?:have|are|should)|ideal candidate|eligibility|mong doi|key competenc|competenc|job specification)/],
-  ['quyen_loi', /^(?:quyen loi|phuc loi|che do|dai ngo|benefits?|perks|what we offer|we offer|what you(?:'ll)? (?:will )?(?:get|gain|receive|learn)|what(?:'s| is) in it for you|why\b|additional information|internship benefits|you will (?:get|gain|receive)|tai sao|ban (?:se )?(?:duoc|nhan|hoc)|our offer|reasons to|luong va|salary (?:and|&)|compensation|co hoi|working at|your benefits?|top 3)/],
+  ['yeu_cau', /^(?:yeu cau|(?:ho so|ung vien) phu hop|requirements?|job requirements?|qualifications?|minimum qualifications?|basic qualifications?|tieu chi|tieu chuan|dieu kien|ky nang|skills?|must[ -]haves?|who you are|who are you|who we are looking for|what you(?:'ll)? (?:will )?(?:need|bring)|what we(?:'re| are)? look(?:ing)? for|who (?:are|do) we look(?:ing)? for|what we need|your profile|your qualifications?|your skills|about you|profile|candidate|ung vien|chan dung|ban (?:can|la|co)\b|chung toi (?:can|tim|mong)|doi tuong|trinh do|education|experience|kinh nghiem|kien thuc|who can apply|we are looking for|you (?:have|are|should)|ideal candidate|eligibility|mong doi|key competenc|competenc|job specification)/],
+  ['quyen_loi', /^(?:quyen loi|loi ich|phuc loi|che do|dai ngo|benefits?|perks|what we offer|we offer|what you(?:'ll)? (?:will )?(?:get|gain|receive|learn)|what(?:'s| is) in it for you|why\b|additional information|internship benefits|you will (?:get|gain|receive)|tai sao|ban (?:se )?(?:duoc|nhan|hoc)|our offer|reasons to|luong va|salary (?:and|&)|compensation|co hoi|working at|your benefits?|top 3)/],
   ['mo_ta', /^(?:mo ta|job description|description|responsibilit|key responsibilit|main responsibilit|main duties|duties|key duties|trach nhiem|nhiem vu|cong viec|noi dung cong viec|chi tiet cong viec|what you(?:'ll)? (?:will )?do|what will you do|your role|your tasks?|your (?:main )?responsibilit|about the (?:role|job|position)|the role|role overview|job (?:summary|purpose|overview|details?)|overview|main tasks?|key tasks?|tasks?\b|job scope|scope of work|vi tri tuyen dung|position)/],
   ['cach_nop', /^(?:cach (?:thuc )?(?:ung tuyen|nop|dang ky)|how to apply|ho so|hinh thuc (?:nop|ung)|ung tuyen|apply|application|thong tin (?:lien he|ung tuyen|nop)|lien he|contact|nop ho so|quy trinh (?:tuyen|ung)|recruitment process|selection process|gui (?:cv|ho so)|thoi gian nhan)/],
   ['cong_ty', /^(?:gioi thieu|ve chung toi|ve cong ty|about (?:us|the company|company|our)|company (?:description|overview|profile|info)|who we are|thong tin (?:cong ty|chung|doanh nghiep|khac)|our company|tong quan (?:ve )?cong ty|dia diem|location|noi lam viec|disclaimer|important notes?|equal opportunit|luu y chung|tu khoa|keywords?|viec lam (?:lien quan|tuong tu|khac)|similar jobs|related jobs)/],
@@ -24,7 +24,35 @@ const TU_MUC = new Set(('yeu cau cong viec ung vien ung cu mo ta va doi voi chi 
 // Nhãn thông tin của trang ("Kinh nghiệm: Không cần"): chỉ nói về chính nó, không mở ra mục mới.
 const NHAN_LE = /^(?:kinh nghiem|trinh do|hoc van|bang cap|education|experience|dia diem|location|noi lam viec|position|vi tri tuyen dung|tu khoa|keywords?|thong tin chung|luong va|thoi gian nhan)\b/;
 
+// Tiêu đề không nằm trong danh sách trên ("Hành trang cần có:", "What makes you a good match:"): đoán theo chữ chính, chỉ khi cả dòng rõ là tiêu đề
+const DOAN_MUC = [
+  ['quyen_loi', /nhan duoc|duoc gi|quyen loi|phuc loi|dai ngo|\bcho ban\b|\b(?:we|our) offer|benefit|perks|you(?:'ll| will)? (?:get|gain|receive|enjoy)|in return/],
+  ['cach_nop', /\bnop\b|documents?\b|giay to|ho so (?:gom|can|bao gom)|ung tuyen (?:the nao|ra sao|bang|qua)|to apply|gui ve/],
+  ['mo_ta', /lam (?:nhung )?gi|cong viec|hang ngay|day[- ]to[- ]day|you(?:'ll| will)? (?:be )?do|nhiem vu|a typical day/],
+  ['co_thi_tot', /uu tien|diem cong|cong diem|\bthi (?:quy|tot|mung|hay|tuyet)|(?:co|biet) them|loi the|cang tot|khong bat buoc|nice|\bplus\b|bonus|prefer|extra|optional/],
+  ['yeu_cau', /ly tuong|\bideal\b|\bcan (?:co|o|gi|chuan bi|mang)\b|cho doi|mong (?:doi|muon|cho)|tim (?:o|kiem)|phu hop|hop (?:voi|neu)|hanh trang|mang (?:theo|gi)|chuan bi|yeu cau|doi hoi|ky nang|to chat|can thiet|\bneed|look(?:ing)? for|requir|\bbring|good (?:match|fit)|right (?:person|fit)|\bfit\b|skills?\b|expect|qualif|thrive|succeed|you(?:'re| are)\b/],
+];
+function doanTieuDe(c) {
+  const g = c.gap;
+  if (g.length > 70 || g.split(' ').length > 10 || /\d{3}|@/.test(g)) return null;
+  const hoa = c.chu.length > 6 && c.chu === c.chu.toUpperCase() && /\p{Lu}/u.test(c.chu);
+  if (!/[:?]$/.test(g) && !hoa) return null;
+  if (/\?$/.test(g) && !/^(?:what (?:makes|you|we|do)|who (?:are|is|do|fits)|ban (?:la|co|can|nen|se)|(?:em |ban )?mang|can (?:gi|nhung gi)|ai )/.test(g)) return null; // câu hỏi mời chào thì không phải tiêu đề
+  if (LA_TT.test(g) && hoa && !/[:?]$/.test(g)) return null; // "THỰC TẬP SINH KHO" là tên vị trí
+  for (const [ten, re] of DOAN_MUC) if (re.test(g)) return { ten, sau: g.length };
+  return null;
+}
+
 function laTieuDe(c) {
+  // Song ngữ "Ưu tiên / Nice to have:": hai bên đều phải là tiêu đề; bên nào nói "có thì tốt" thì theo bên đó
+  const song = /^([^/|():]{3,40})\s?[/|(]\s?([^/|():]{3,40})\)?\s*(?::|$)/.exec(c.gap);
+  if (song) {
+    const [a, b] = [song[1], song[2]].map((x) => laTieuDeMot({ gap: `${x.trim()}:`, chu: '' }));
+    if (a && b) return { ten: [a, b].some((x) => x.ten === 'co_thi_tot') ? 'co_thi_tot' : a.ten, sau: song[0].length };
+  }
+  return laTieuDeMot(c) ?? doanTieuDe(c);
+}
+function laTieuDeMot(c) {
   const g = c.gap;
   const hai = g.indexOf(':');
   const dau = (hai > 0 && hai <= 70 ? g.slice(0, hai) : g).replace(/(?:\/s|\(s\))(?![a-z])/g, '');
@@ -72,9 +100,9 @@ const SO_CHU = { mot: 1, hai: 2, ba: 3, bon: 4, nam: 5, sau: 6, bay: 7, tam: 8, 
 const so = (s) => (s === undefined ? null : /^\d/.test(s) ? parseFloat(s.replace(',', '.')) : (SO_CHU[s] ?? null));
 const SO = '(\\d{1,2}(?:[.,]5)?|mot|hai|ba|bon|sau|one|two|three|four|five|six|seven|eight|nine|ten|twelve)';
 const NOI = '\\s{0,2}(?:-|~|den|toi|to|or|hoac|\\/|and|va)\\s{0,2}';
-const RE_THANG = new RegExp(`(?<![\\d/.,a-z])${SO}(?:\\s?\\(\\d{1,2}\\))?(?:\\s{0,2}(?:thang|months?))?(?:${NOI}${SO})?(?:\\s?\\+)?[\\s-]{0,2}(?:thang|months?)\\b(?!\\s{0,2}(?:\\d|\\/\\s?\\d))`, 'g');
+const RE_THANG = new RegExp(`(?<![\\d/.,a-z])${SO}(?:\\s?\\([a-z0-9]{1,6}\\))?(?:\\s{0,2}(?:thang|months?))?(?:${NOI}${SO})?(?:\\s?\\+)?[\\s-]{0,2}(?:thang|months?)\\b(?!\\s{0,2}(?:\\d|\\/\\s?\\d))`, 'g');
 // "12 weeks", "nửa năm"
-const RE_KY_KHAC = new RegExp(`(?<![\\d/.,a-z])(?:${SO}(?:${NOI}${SO})?\\s?\\+?[\\s-]{0,2}(?:tuan|weeks?)\\b|nua nam(?! (?:dau|cuoi))|half a year|half[ -]year)`, 'g');
+const RE_KY_KHAC = new RegExp(`(?<![\\d/.,a-z])(?:${SO}(?:${NOI}${SO})?\\s?\\+?[\\s-]{0,2}(?:tuan|weeks?)\\b|nua nam(?! (?:dau|cuoi))|(?<=(?:trong|khoang|it nhat|toi thieu|\\bdu|duoc|\\btam|keo dai|thuc tap|:) )(nam thang|(?:mot|1) quy)\\b(?! \\d)|half a year|half[ -]year)`, 'g');
 const RE_NGAY_TUAN = new RegExp(`(?<![\\d/.,a-z])${SO}(?:${NOI}${SO})?\\s?\\+?\\s{0,2}(?:full[ -]?|working |lam viec |work )?(?:ngay|days?|buoi|sessions?)(?: lam(?: viec)?| lien tuc| co dinh| full| tro len)?\\s{0,2}(?:\\/|\\/\\s?1|mot|moi|1|per|a|each|every|in a|trong|tren|trong 1|trong mot)?\\s{0,2}(?:tuan|weeks?|wk)\\b`, 'g');
 // "tuần lên kho được 4 ngày", "mỗi tuần đi làm 3 buổi"
 const RE_TUAN_NGAY = new RegExp(`\\btuan\\s(?!nay|sau|truoc|toi|dau)[a-z ]{0,24}?${SO}(?:${NOI}${SO})?\\s(ngay|buoi)\\b`, 'g');
@@ -119,7 +147,7 @@ function docThoiGian(cau, neo, tieuDe) {
         const a = m[1] ? Math.min(so(m[1]) ?? 99, so(m[2]) ?? 99) : null;
         if (m[1] && (a < 4 || a > 52)) continue;
         // 4 tuần tính tròn 1 tháng, làm tròn tới nửa tháng
-        diemThang.push({ diem: 1 + (/thuc tap|intern|thoi gian|duration|period/.test(quanh) ? 2 : 0) - (c.muc === 'quyen_loi' ? 3 : 0), thang: m[1] ? Math.round((a / 4.345) * 2) / 2 : 6, c, doan: m[0] });
+        diemThang.push({ diem: 1 + (/thuc tap|intern|thoi gian|duration|period/.test(quanh) ? 2 : 0) - (c.muc === 'quyen_loi' ? 3 : 0), thang: m[1] ? Math.round((a / 4.345) * 2) / 2 : m[3] ? (/quy/.test(m[3]) ? 3 : 5) : 6, c, doan: m[0] });
       }
       // "Thực tập từ 05/01/2027 đến 05/04/2027"
       if (!khoang && /thuc tap|intern|duration|period|program|placement|thoi gian lam/.test(g) && !/nop|ung tuyen|apply|application|dang k[yi]|phong van|interview/.test(g)) {
@@ -154,7 +182,7 @@ function docThoiGian(cau, neo, tieuDe) {
     }
     // Lời hứa "có cơ hội lên nhân viên toàn thời gian" không phải lịch làm.
     const hua = !/^(?:loai cong viec|hinh thuc|loai hinh|tinh chat|job type|employment type|time type)/.test(g) && /co hoi|tro thanh|opportunit|convert|chinh thuc|ky hop dong|full[ -]?time (?:employee|position|offer|job|role|employment)|nhan vien toan thoi gian|experience/.test(g);
-    if (!full && !hua && /full[ -]?time|toan thoi gian|toan (?:bo )?thoi gian|40 (?:hours|gio)/.test(g)) full = c;
+    if (!full && !hua && /full[ -]?time|toan thoi gian|toan (?:bo )?thoi gian|40 (?:hours|gio)|(?:lam|di lam|lam viec) (?:ca|nguyen|tron) ngay|\bfull (?:working )?days?\b|all day/.test(g)) full = c;
     if (!part && !hua && /part[ -]?time|ban thoi gian/.test(g)) part = c;
   }
   if (khoang) diemThang.push(khoang);
@@ -292,6 +320,15 @@ function docCachNop(cau) {
       if (diem >= 2) link.push({ u, diem, c });
     }
     if (!tieuDeThu) {
+      // 'tiêu đề mail ghi giúp mình "TTS kho - Họ tên"', '"X" as the subject'
+      const q = /(?:tieu de|subject|title)[^"“”:.]{0,45}["“]([^"“”]{4,120})["”]/.exec(c.gap) ?? /["“]([^"“”]{4,120})["”][^"“”.]{0,25}(?:lam tieu de|(?:as|in) (?:the |your )?(?:email |mail )?(?:subject|title))/.exec(c.gap);
+      if (q) {
+        const o = q.index + q[0].indexOf(q[1]);
+        tieuDeThu = tachTieuDe(`"${c.chu.slice(o, o + q[1].length)}"`);
+        if (tieuDeThu) gocNop ??= c.goc;
+      }
+    }
+    if (!tieuDeThu) {
       const m = /(?:tieu de(?: (?:email|mail|thu|e-mail|ghi|cua email|cv))*|subject(?: line)?|(?:email|mail) (?:title|subject)|theo (?:cu phap|mau|dinh dang|format)|cu phap|voi tieu de|title(?: of (?:the )?email)?|dat ten (?:file|cv)[^:]{0,20}|name your (?:cv|file|resume))\s{0,2}(?:ghi ro|theo mau|theo cu phap|nhu sau|la|is|as|with|format)?\s{0,2}([:"'[(<]|\s-\s)/.exec(c.gap);
       if (m && (cue || /tieu de|subject|cu phap|name your/.test(m[0]))) {
         const mo = m.index + m[0].length - m[1].trim().length;
@@ -325,12 +362,48 @@ const KHONG_TT = /(?:khong|chua|not|no)\b[^.\n]{0,40}(?:thuc tap|intern)[a-z ]{0
 const LA_CHUC = /^(?:nhan vien|chuyen vien|ky su|truong (?:phong|nhom)|quan ly|giam doc|tro ly|cong tac vien|ke toan|thu kho|dieu phoi|(?:senior|junior|assistant) )/;
 /** "TUYỂN DỤNG: Thực tập sinh X" -> "Thực tập sinh X" */
 function gonViTri(s) {
+  s = s.replace(/^(?:(?:cần|tìm|can|tim)\s(?:gấp\s|thêm\s|gap\s|them\s)?)?(?:(?:0\d|\d{1,2}|một|mot)\s(?:bạn\s|ban\s)?)?(?=(?:thực tập|thuc tap|tts|intern))/i, '').replace(/^(?:0\d|\d{1,2})\s(?=\p{L}{3})/u, ''); // "01 thực tập sinh kho"
   const m = /^(?:\[[^\]]{1,40}\]\s{0,2})?(?:(?:can |thong bao )?tuyen(?: dung| gap)?|vi tri(?: tuyen dung| ung tuyen| tuyen)?|position|we are hiring|hiring|urgent(?:ly)?(?: hiring)?)\s{0,2}[:|-]?\s{0,2}(?:\d{1,2}\s)?(?=\S)/.exec(gap(s));
   const con = m ? s.slice(m[0].length).trim() : s;
-  const gon = con.replace(/\s(?:năm |nam |đợt \d,? ?)?20\d\d$/i, '');
+  const gon = con.replace(/\s?(?:[([]\s?(?:x|sl:?|số lượng:?)?\s?\d{1,2}\s?(?:người|bạn|vị trí|slots?|persons?|people|pax|nguoi|ban|vi tri)?\s?[)\]]|x\s?\d{1,2}|[-–,]?\s?(?:sl|số lượng|so luong):?\s?\d{1,2}|[-–,]?\s?\d{1,2}\s?(?:người|bạn|slots?|persons?|people|pax|nguoi|ban))$/i, '').replace(/\s(?:năm |nam |đợt \d,? ?)?20\d\d$/i, '');
   return gon.length >= 5 ? gon : s;
 }
 const PHAP_NHAN = /^(?:cong ty|cty|tap doan|tong cong ty|company|cong ty co phan|cong ty tnhh)\b/;
+
+// Nhãn một thứ tiếng hoặc song ngữ: "Vị trí:", "Vị trí / Position:", "Tên đơn vị (Company name):"
+const NHAN_VT = /^(?:vi tri(?: tuyen(?: dung)?| ung tuyen| cong viec| can tuyen)?|position|job title|title|role|chuc danh)(?:\s?[/(|-]\s?[a-z ]{3,30}\)?)?\s{0,2}:\s{0,2}(.{3,120})$/;
+const NHAN_CTY = /^(?:ten (?:cong ty|don vi|doanh nghiep)|cong ty|don vi(?: tuyen dung)?|doanh nghiep|company(?: name)?|employer|nha tuyen dung)(?:\s?[/(|-]\s?[a-z ]{3,30}\)?)?\s{0,2}:\s{0,2}(.{2,120})$/;
+// Dòng đầu là tựa chung của bài đăng, không phải tên công ty
+const TUA_BAI = /(?<![a-z])(?:co hoi|loi ich|chao|xin chao|tin|thong bao|thong tin|gioi thieu|viec lam|thuc tap|interns?(?:hips?)?|jobs?|opportunit\w*|recruit\w*|careers?|vacanc\w*|hot|gap|urgent|tim nguoi|dau nam|cuoi nam|thang \d+|20\d\d)(?![a-z])/;
+
+// "Trợ cấp thực tập: 2 triệu", "Internship Opportunities 2027": có chữ thực tập mà không phải tên việc
+const KHONG_LA_TEN_VIEC = /^(?:muc )?(?:tro cap|phu cap|luong|thoi gian|xac nhan|dia diem|ho tro|quyen loi|yeu cau|chuong trinh thuc tap$|dau moc)|^(?:(?:internships?|interns?|thuc tap(?: sinh)?|co hoi|viec lam|opportunit\w*|program\w*|recruitment|tuyen dung|jobs?|dot|he|nam|mua|summer|spring|fall|winter|20\d\d|\d+|[-–|!:])\s*)+$/;
+
+/** Bước kiểm cuối: chữ này đi thẳng vào lời chào của thư, nên không chắc là tên thì bỏ. */
+function tenDungDuoc(ten) {
+  const g = gap(ten).trim();
+  if (ten.length < 2 || ten.length > 110 || TUA_BAI.test(g) && !/^(?:cong ty|cty|tap doan)/.test(g)) return false;
+  if (/^(?:tai|ben|cua|cho|o|voi|ve|trong|at|in|for|with|by|from|to)\s/.test(g) && !/^(?:tai|ben) (?:loc|nguyen|xe)/.test(g)) return false;
+  if (congTyLamGi(ten) || /[?!]$|,.*\b(?:cong ty|minh|ban)\b/.test(g)) return false;
+  if (laTieuDeMot({ gap: `${g}:`, chu: ten }) || (g.match(/[a-z0-9]+/g) ?? []).every((t) => TU_MUC.has(t))) return false;
+  return !/(?<![a-z])(?:hien tai|cua ban|cua chung toi|chung toi|cac ban|moi nguoi|o day|nay|do|kia|we|you|our)$/.test(g);
+}
+
+const boNhan = (s, re) => {
+  const m = re.exec(gap(s));
+  return m ? s.slice(s.length - m[1].length).trim() : s;
+};
+/** Làm gọn và kiểm lần cuối, dùng chung cho luật và AI. Không dùng được thì trả null. */
+export const chotCongTy = (s) => {
+  const t = boNhan(s, NHAN_CTY).replace(/^[\s"“'‘]+|[\s"”'’,;:]+$/g, '');
+  return tenDungDuoc(t) ? t : null;
+};
+export const chotViTri = (s) => {
+  const t = gonViTri(boNhan(s, NHAN_VT)).replace(/[\s,;:.]+$/, '');
+  const g = gap(t);
+  if (t.length < 3 || KHONG_LA_TEN_VIEC.test(g) || (laTieuDeMot({ gap: `${g}:`, chu: '' }) && !LA_TT.test(g))) return null;
+  return t.replace(/^\p{Ll}/u, (x) => x.toUpperCase());
+};
 
 function docDauTin(cau, meta) {
   const ra = { cong_ty: null, vi_tri: null, goc_cong_ty: null, goc_vi_tri: null };
@@ -339,7 +412,7 @@ function docDauTin(cau, meta) {
   nguon.push(...cau.slice(0, 25));
   // Kiểu YBox: "[HCM] Công Ty X Tuyển Dụng Thực Tập Sinh Y Full-time 2026"
   for (const c of nguon.slice(0, 4)) {
-    if (laCauVan(c.gap) && !/^\[/.test(c.gap)) continue; // câu văn thì đọc bằng cách khác bên dưới
+    if ((laCauVan(c.gap) && !/^\[/.test(c.gap)) || NHAN_VT.test(c.gap) || NHAN_CTY.test(c.gap)) continue; // câu văn thì đọc bằng cách khác bên dưới
     const m = /^(?:\[[^\]]{1,40}\]\s{0,2})?(.{3,120}?)\s(?:tuyen dung|tuyen|is (?:hiring|looking for)|recruit(?:s|ing)?|hiring)\s(.{3,140})$/.exec(c.gap);
     if (!m) continue;
     const bat = c.gap.indexOf(m[1], c.gap.startsWith('[') ? c.gap.indexOf(']') : 0);
@@ -363,14 +436,14 @@ function docDauTin(cau, meta) {
   }
   for (const c of cau.slice(0, 60)) {
     if (!ra.vi_tri || !ra.goc_vi_tri) {
-      const m = /^(?:vi tri(?: tuyen dung| ung tuyen| cong viec)?|position|job title|title|chuc danh)\s{0,2}:\s{0,2}(.{3,120})$/.exec(c.gap);
+      const m = NHAN_VT.exec(c.gap);
       if (m) {
         ra.vi_tri = c.chu.slice(c.chu.length - m[1].length).trim();
         ra.goc_vi_tri = c.goc;
       }
     }
     if (!ra.cong_ty) {
-      const m = /^(?:ten cong ty|cong ty|company(?: name)?|employer|don vi tuyen dung|nha tuyen dung)\s{0,2}:\s{0,2}(.{2,120})$/.exec(c.gap);
+      const m = NHAN_CTY.exec(c.gap);
       if (m) {
         ra.cong_ty = c.chu.slice(c.chu.length - m[1].length).trim();
         ra.goc_cong_ty = c.goc;
@@ -378,11 +451,11 @@ function docDauTin(cau, meta) {
     }
   }
   // Dòng đầu là tên công ty, dòng kế là vị trí
-  const laViTri = (x) => x && x.gap.length < 110 && (LA_TT.test(x.gap) || LA_CHUC.test(gap(gonViTri(x.chu)))) && !NHAN_TRANG.test(x.gap) && !/kinh nghiem|khong|yeu cau|[.!?;]$|^(?:nhan )?(?:thuc tap(?: sinh)?|tts|interns?(?:hip)?)$|your (?:name|cv)|tieu de|subject/.test(x.gap);
+  const laViTri = (x) => x && !KHONG_LA_TEN_VIEC.test(x.gap) && x.gap.length < 110 && (LA_TT.test(x.gap) || LA_CHUC.test(gap(gonViTri(x.chu)))) && !NHAN_TRANG.test(x.gap) && !/kinh nghiem|khong|yeu cau|[.!?;]$|^(?:nhan )?(?:thuc tap(?: sinh)?|tts|interns?(?:hip)?)$|your (?:name|cv)|tieu de|subject/.test(x.gap);
   const [d0, d1, d2] = cau;
-  if (!ra.cong_ty && d0 && !meta.tieu_de && d0.gap.length <= 80 && !d0.tieuDe && !LA_TT.test(d0.gap) && !LA_CHUC.test(d0.gap) && !/[:!?@]|\b(?:tuyen|hiring|chao|hello|hi|can|tim|minh|ban)\b/.test(d0.gap) && (laViTri(d1) || laViTri(d2))) Object.assign(ra, { cong_ty: d0.chu, goc_cong_ty: d0.goc });
+  if (!ra.cong_ty && d0 && !meta.tieu_de && d0.gap.length <= 80 && !d0.tieuDe && !TUA_BAI.test(d0.gap) && !LA_TT.test(d0.gap) && !LA_CHUC.test(d0.gap) && !/[:!?@]|\b(?:tuyen|hiring|chao|hello|hi|can|tim|minh|ban)\b/.test(d0.gap) && laViTri(d1)) Object.assign(ra, { cong_ty: d0.chu, goc_cong_ty: d0.goc });
   if (!ra.cong_ty) {
-    const c = cau.slice(0, 15).find((x) => PHAP_NHAN.test(x.gap) && x.gap.length < 110 && !/ (?:dang|can|tuyen|chung toi|is|are|la) /.test(x.gap));
+    const c = cau.slice(0, 15).find((x) => PHAP_NHAN.test(x.gap) && x.gap.length < 110 && !/ (?:dang|can|tuyen|chung toi|is|are|la) /.test(x.gap) && x.muc !== 'quyen_loi' && !congTyLamGi(x.chu));
     if (c) Object.assign(ra, { cong_ty: laCauVan(c.gap) ? tachTen(c.chu, 0, { phapNhan: true }) : c.chu.replace(/[.,:]$/, ''), goc_cong_ty: c.goc });
   }
   if (!ra.cong_ty) {
@@ -391,6 +464,7 @@ function docDauTin(cau, meta) {
     const ten = c && tachTen(c.chu, 0, { phapNhan: true });
     if (ten && ten.length > 14) Object.assign(ra, { cong_ty: ten, goc_cong_ty: c.goc });
   }
+  if (ra.cong_ty && !chotCongTy(ra.cong_ty)) ra.cong_ty = null; // chữ vừa nhặt không phải tên thì tìm tiếp trong câu văn
   if (!ra.cong_ty) {
     const t = tenTrongCau(cau);
     if (t) Object.assign(ra, { cong_ty: t.ten, goc_cong_ty: t.goc });
@@ -409,7 +483,10 @@ function docDauTin(cau, meta) {
       if (tot) Object.assign(ra, { vi_tri: tot.t, goc_vi_tri: tot.goc });
     }
   }
-  if (ra.vi_tri) ra.vi_tri = gonViTri(ra.vi_tri).replace(/^\p{Ll}/u, (x) => x.toUpperCase());
+  if (ra.cong_ty) ra.cong_ty = chotCongTy(ra.cong_ty);
+  if (!ra.cong_ty) ra.goc_cong_ty = null;
+  if (ra.vi_tri) ra.vi_tri = chotViTri(ra.vi_tri);
+  if (!ra.vi_tri) ra.goc_vi_tri = null;
   return ra;
 }
 
@@ -474,11 +551,11 @@ function docNoiLam(cau, meta) {
 
 // ---------- Yêu cầu ----------
 // Chữ báo "có thì tốt" đứng TRƯỚC kỹ năng: tính từ đó tới hết vế
-const COT_TRUOC = /uu tien|preferred|preferabl[ey]|preference|nice[ -]to[ -]haves?|good[ -]to[ -]have|bonus(?: points?)?(?: if| for| skills?|\s?:)|extra credit(?: if| for)|(?:brownie |extra )points (?:if|for)|khong bat buoc|not (?:required|mandatory|compulsory)|desirable|desired|optional|diem cong|cong diem|loi the|ideally|even better if|(?:tot|hay|tuyet) (?:hon|nhat) (?:neu|la)/g;
+const COT_TRUOC = /(?:if you(?:'ve| have)|neu (?:ban |em |cac ban )?(?:da |tung )+)\s?(?:ever |already |also |previously |some )*(?:used|worked|touched|played|tried|dung|lam|biet|hoc|xai|been)\b|if you happen to|uu tien|preferred|preferabl[ey]|preference|nice[ -]to[ -]haves?|good[ -]to[ -]have|bonus(?: points?)?(?: if| for| skills?|\s?:)|extra credit(?: if| for)|(?:brownie |extra )points (?:if|for)|khong bat buoc|not (?:required|mandatory|compulsory)|desirable|desired|optional|diem cong|cong diem|loi the|ideally|even better if|(?:tot|hay|tuyet) (?:hon|nhat) (?:neu|la)/g;
 // ... hoặc đứng SAU: tính ngược về đầu vế
-const COT_SAU = /loi the|preferabl[ey]|preference|(?:cong|\+) (?:them )?(?:\d )?diem|diem (?:cong|\+)|\bplus\b|preferred|advantage|nice to have|good to have|khong bat buoc|not (?:strictly )?(?:required|mandatory|compulsory|essential|a must)|(?:a|big|huge|real|great|nice|definite) bonus|is an? (?:\w+ )?asset|desirable|optional|(?:cang|thi|se|la|qua|rat) (?:cang |rat |qua |that )?(?:tot|tuyet|hay|ngon|xin|ngon lanh)\b|duoc uu tien|(?:co ich|huu ich|loi hon|thich hon|co loi)\b|se duoc danh gia|(?:would|will|'d) be (?:a |an |very |really |so |even )*(?:great|nice|helpful|good|useful|ideal|awesome|lovely|better|appreciated|welcome|beneficial|fantastic|cool)|(?:is|are) (?:highly |much |also |more than )?(?:welcome|appreciated|helpful|beneficial)|even better|(?:khong|chua) (?:co|biet|dung|thao|ranh|gioi)?[a-z ]{0,14}(?:cung|van) (?:duoc|khong sao|ok|oke|okay|on|nhan)|khong sao|no worries|don't worry if/g;
+const COT_SAU = /loi the|preferabl[ey]|preference|(?:cong|\+) (?:them )?(?:\d )?diem|diem (?:cong|\+)|\bplus\b|preferred|advantage|nice to have|good to have|khong bat buoc|not (?:strictly )?(?:required|mandatory|compulsory|essential|a must)|(?:a|big|huge|real|great|nice|definite) bonus|is an? (?:\w+ )?asset|desirable|optional|(?:cang|thi|se|la|qua|rat) (?:cang |rat |qua |that )?(?:tot|tuyet|hay|ngon|xin|quy|mung|thich|ngon lanh)\b(?! (?:roi|lam))|duoc uu tien|\bthi cang\b|\b(?:thi|se) (?:[a-z]+ ){1,2}(?:thich|quy|mung)\b|(?:co ich|huu ich|loi hon|thich hon|co loi)\b|se duoc danh gia|(?:would|will|'d) be (?:a |an |very |really |so |even )*(?:great|nice|helpful|good|useful|ideal|awesome|lovely|better|appreciated|welcome|beneficial|fantastic|cool)|(?:is|are) (?:highly |much |also |more than )?(?:welcome|appreciated|helpful|beneficial)|even better|(?:khong|chua) (?:co|biet|dung|thao|ranh|gioi)?[a-z ]{0,14}(?:cung|van) (?:duoc|khong sao|ok|oke|okay|on|nhan)|khong sao|no worries|don't worry if|(?:will|would|also|can|really|definitely) help(?!s? (?:us|the|with|you))\b|\bhelps\b(?=\W*$)/g;
 const BO_QUA = /khong (?:can|yeu cau|doi hoi)|(?:no|without) (?:prior )?(?:experience|knowledge)|se duoc (?:dao tao|huong dan)|duoc (?:dao tao|huong dan|hoc)|will be trained|training (?:will be )?provided/;
-const DOI = /yeu cau|thanh thao|su dung (?:tot|thanh thao|duoc|co ban)|co kha nang|kha nang|ky nang|biet |hieu biet|co kien thuc|proficien|knowledge|skills?\b|ability|able to|familiar|experience|required|must|fluent|good (?:at|command|in)|strong|giao tiep|tot nghiep|sinh vien|excellent|competent|can than|bat buoc|can (?:ban|nguoi|co|biet)\b|should (?:know|have|be)|chi can|la du\b|you(?:'ll)? (?:know|need|have)|comfortable (?:with|using)/;
+const DOI = /yeu cau|thanh thao|su dung (?:tot|thanh thao|duoc|co ban)|co kha nang|kha nang|ky nang|biet |hieu biet|co kien thuc|proficien|knowledge|skills?\b|ability|able to|familiar|experience|required|must|fluent|good (?:at|command|in)|strong|giao tiep|tot nghiep|sinh vien|excellent|competent|can than|bat buoc|can (?:ban|nguoi|co|biet)\b|should (?:know|have|be)|chi can|la du\b|you(?:'ll| will)? (?:know|need|have)|(?:dieu|thu|cai|nguoi) [a-z ]{0,20}(?:can|tim|muon|mong)\b|what we (?:really |actually )?(?:need|want)|\b(?:phai|doi hoi|quen (?:voi|dung)|ranh|dung duoc)\b|\b(?:need|want|expect)s?\b|comfortable|comfortable (?:with|using)/;
 const CHUYEN_NGANH = /nganh|major|degree|student|bachelor|sinh vien|tot nghiep|graduate|field of|studying|undergraduate|specializ|faculty|khoa /;
 const NHAN_THONG_TIN = /^(?:dia diem|noi lam|thoi gian|luong|muc luong|so luong|hinh thuc|han nop|han chot|deadline|location|salary|working (?:time|hours?)|email|lien he|website|cap bac|nganh nghe|gioi tinh|do tuoi|loai hinh|job type|level|quantity|department|phong ban|report(?:s|ing)? to|duration|ngay dang|kinh nghiem|so nam kinh nghiem|years? of experience|tu khoa|gio lam)\b[^:]{0,30}:/;
 const DIEU_KIEN = /sinh vien|student|tot nghiep|graduat|nganh|major|degree|bachelor|gpa|ngay\/tuan|days?\/? ?(?:per|a)? ?week|thang|months?|full[ -]?time|toan thoi gian|part[ -]?time|do tuoi|gioi tinh|nam \/ nu|cam ket|commit|internship|thuc tap|available|enrolled|cong dan|citizen|chuyen can|di lam|tuoi/;
@@ -495,8 +572,10 @@ function vungCot(g) {
     const tu = m.index;
     const sau = tu + m[0].length;
     // Đứng cuối vế, hoặc sau "là", "is": đó là kiểu đứng sau, xét ở dưới
-    if (/^\s*(?:$|[.,;)\]!])/.test(g.slice(sau)) || /(?:la|a|an|highly|strongly|is|are|se duoc|duoc|la mot|but|nhung|,) $/.test(g.slice(Math.max(0, tu - 9), tu)) && !/^(?:uu tien|nice|good|bonus|ideally|preferabl|even|extra|brownie)/.test(m[0])) continue;
+    if (/^\s*(?:$|[.,;)\]!])/.test(g.slice(sau)) || /(?:la|a|an|highly|strongly|is|are|se duoc|duoc|la mot|but|nhung|,) $/.test(g.slice(Math.max(0, tu - 9), tu)) && !/^(?:uu tien|nice|good|bonus|ideally|preferabl|even|extra|brownie|if|neu)/.test(m[0])) continue;
     if (/(?:duoc|se duoc|is|are) $/.test(g.slice(Math.max(0, tu - 8), tu))) continue;
+    // "Tiếng Trung không bắt buộc nhưng...": thứ được nói tới đứng trước, để phần sau xét
+    if (/^khong bat buoc|^not /.test(m[0]) && /\p{L}{2}[^.;,(]*$/u.test(g.slice(0, tu))) continue;
     if (/^khong bat buoc|^not /.test(m[0]) && !/^[^,;]{0,25}(?:nhung|but|:|co|biet)/.test(g.slice(sau))) continue;
     const het = g.slice(sau).search(HET_VE);
     ra.push([tu, het < 0 || /^(?:khong bat buoc|not )/.test(m[0]) ? g.length : sau + het]);
@@ -519,16 +598,21 @@ function vungCot(g) {
     for (const d of truoc.matchAll(DAU_NEU)) bat = d.index;
     if (bat < 0) for (const d of truoc.matchAll(DONG_TU)) if (/(?:^|[,;(.]|\bva|\band|\bbut|\bnhung)\s*(?:co |a |an |basic |any |some |prior |previous |them )*$/.test(truoc.slice(0, d.index))) bat = d.index;
     if (bat < 0) bat = Math.max(0, truoc.lastIndexOf(';'), truoc.lastIndexOf('. '), truoc.lastIndexOf(' nhung '), truoc.lastIndexOf(' but '), trongNgoac && het > mo ? mo : 0);
+    if (/khong sao|cung|van |no worries/.test(m[0])) bat = Math.max(bat, truoc.lastIndexOf(','));
     // "Python thì tuỳ, biết thì tốt": vế có lời khen không nêu tên gì, điều được khen nằm ở vế trước
-    if (bat > 0 && /^[\s,;(]*(?:(?:neu|if|ai|co|biet|dung duoc|lam duoc|you do|thi|la|cung)\s*)*$/.test(g.slice(bat, het))) bat = Math.max(0, truoc.lastIndexOf('. ', bat - 1), truoc.lastIndexOf(';', bat - 1), truoc.lastIndexOf(',', bat - 3));
+    if (bat > 0 && /^[\s,;(]*(?:(?:neu|if|ai|co|biet|dung duoc|lam duoc|you|do|know|have|it|them|that|no|thi|la|cung)[\s,]*)*$/.test(g.slice(bat, het))) bat = Math.max(0, truoc.lastIndexOf('. ', bat - 1), truoc.lastIndexOf(';', bat - 1), truoc.lastIndexOf(',', bat - 3));
     // "Yêu cầu tiếng Anh, tiếng Nhật là lợi thế": trước dấu phẩy đã là đòi hỏi. "Biết SAP, Oracle là lợi thế" thì cả hai là lợi thế.
+    // "dùng được Excel, còn AutoCAD thì không bắt buộc": chữ "còn" mở vế mới
+    for (const d of truoc.matchAll(/[,;]\s(?:con|rieng|while|whereas|as for)\s/g)) if (d.index > bat) bat = d.index;
     const phay = truoc.lastIndexOf(',');
     if (phay > bat && (het === mo || /yeu cau|\bcan\b|\bmust\b|\bneed|required|thanh thao|bat buoc|la du\b|should/.test(truoc.slice(bat, phay)))) bat = phay;
-    if (/khong sao|cung|van |no worries/.test(m[0])) bat = Math.max(bat, truoc.lastIndexOf(','));
     ra.push([bat, m.index + m[0].length]);
   }
   return ra;
 }
+
+/** Bài đăng ngắn không chia mục mà nhắc tên phần mềm hay ngoại ngữ thì gần như luôn là đòi hỏi. */
+const nhacCongCu = (c, g) => timTrongCau(c.chu, g).some((k) => ['cong_cu', 'ngoai_ngu'].includes(kyNang(k.id).nhom) && k.id !== 'tieng_viet');
 
 function docYeuCau(cau) {
   const coMuc = cau.some((c) => c.muc === 'yeu_cau' && !c.tieuDe);
@@ -543,9 +627,9 @@ function docYeuCau(cau) {
     let chiCot = false; // câu ngoài mục Yêu cầu: chỉ lấy phần nói rõ là "có thì tốt"
     if (!trongMuc) {
       if (c.muc === 'quyen_loi' || c.muc === 'cong_ty' || c.muc === 'cach_nop') continue;
-      if (cot.length) chiCot = coMuc || !DOI.test(g);
+      if (cot.length) chiCot = coMuc || !(DOI.test(g) || (c.muc === 'dau' && nhacCongCu(c, g)));
       else {
-      if (coMuc ? !/yeu cau (?:ung vien|phai|biet|thanh)|bat buoc|(?:is|are) (?:required|a must)|must have/.test(g) : !DOI.test(g)) continue;
+      if (coMuc || c.muc === 'mo_ta' ? !/yeu cau (?:ung vien|phai|biet|thanh)|bat buoc|(?:phai|can) (?:biet|ranh|co kha nang|thanh thao|su dung|dung duoc)|you (?:must|need to|should)|what we (?:really )?need|(?:is|are) (?:required|a must)|must have/.test(g) : !DOI.test(g) && !(c.muc === 'dau' && nhacCongCu(c, g))) continue;
       if (coMuc && c.muc === 'dau') continue;
       }
     }
@@ -629,7 +713,8 @@ export function ngonNgu(chu) {
  * @param {{tieu_de?, cong_ty?, noi_lam?, link?, dang_ngay?, goi_y?}} meta điều nguồn đã biết sẵn
  * @param {string} homNay YYYY-MM-DD
  */
-export function docTin(chu, meta = {}, homNay) {
+export function docTin(caTrang, meta = {}, homNay) {
+  const chu = boTinKhac(caTrang);
   const p = PHIEU_TRONG();
   const sachMeta = { ...meta, tieu_de: sach(meta.tieu_de), cong_ty: sach(meta.cong_ty), noi_lam: sach(meta.noi_lam) };
   const tho = tachCau(chu);

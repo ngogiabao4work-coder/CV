@@ -113,3 +113,12 @@ Lỗi: `{loi:{ma, thong_bao}}`.
 
 ## Ai giữ tệp nào
 Khoa: `src/gom`, `src/ai`, `*.bat`. An: `src/doc`, `src/cv`, `src/duyet`. Vy: `public/`. Dũng: `src/dang`, `test/`. Lõi `src/loi`, `src/app.js`, `server.js`: người chủ trì; cần đổi thì nhắn.
+
+## Bổ sung khi xây
+- **Phiếu** có thêm: `ngon_ngu`, `sua_tay`, `yeu_cau[].mot_trong` (nhóm "có một trong các thứ này" tính là một yêu cầu), `thoi_gian.bat_dau: 'som_nhat'`. `han_nop.kieu = 'khong_ghi'` mà `han_nop.chu` có chữ nghĩa là tin còn một ngày app chưa hiểu: hiện "bạn xem lại", không nói "không ghi hạn".
+- **Tóm tắt tin** có thêm `diem_xep`, `han_chua_ro`.
+- **Hàm**: `app.doc.tomTatNhieu(ids)`, `app.doc.danhMuc`, `luuTin({tu_dan})`, `app.duyet.phien()`, `app.duyet.kho()`.
+- **API**: `POST /api/tin/dan` có thể trả `luu_y`. `POST /api/tin/anh` trả 409 `can_dong_y` khi đang chọn không dùng AI mà người dùng chưa đồng ý gửi ảnh.
+- **Ghép AI**: người dùng sửa tay > nguồn cho sẵn > AI (chữ phải có thật trong tin) > luật đoán.
+- **Chép cả trang**: phần sau tiêu đề "Việc làm tương tự" bị bỏ khi đọc, chữ gốc vẫn lưu đủ.
+- **Nạp lại dữ liệu**: nguồn hộp thư luôn bị tắt, chờ người dùng xem lại địa chỉ rồi tự bật.

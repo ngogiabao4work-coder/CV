@@ -26,7 +26,7 @@ const laSdt = (s) => {
   return so.length >= 9 && so.length <= 12 && !/(?<!\d)(?:0?[1-9]|1[0-2])[\s.-]{1,3}20[0-3]\d(?!\d)/.test(s);
 };
 const RIENG = /(?:ngay sinh|sinh ngay|date of birth|\bdob\b|gioi tinh|gender|dia chi|address|dien thoai|\bsdt\b|\bphone\b|\bmobile\b|\btel\b|e-?mail|mssv|ma so sinh vien|student id|ho (?:va )?ten|full name|cccd|cmnd|tinh trang hon nhan|quoc tich|nationality|marital)\s{0,2}[:.|]/;
-const MOC = '(?:(?:(?:0?[1-9]|1[0-2])\\s?[/.-]|(?:tháng|thang|t)\\s?(?:0?[1-9]|1[0-2])\\s?[/.,-]?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]{0,6}\\.?,?)\\s?)?20[0-3]\\d';
+const MOC = '(?:(?:early|mid|late|spring|summer|fall|autumn|winter|đầu|giữa|cuối|dau|giua|cuoi)[ -](?:năm |nam )?)?(?:(?:(?:0?[1-9]|1[0-2])\\s?[/.-]|(?:tháng|thang|t)\\s?(?:0?[1-9]|1[0-2])\\s?[/.,-]?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]{0,6}\\.?,?)\\s?)?20[0-3]\\d';
 const THOI_GIAN = new RegExp(`(?<![\\p{L}\\d])(?:${MOC}(?:\\s?(?:-|–|—|to|den|đến|~|→)\\s?(?:${MOC}|nay|hien tai|hiện tại|present|now))?|(?:hoc ky|học kỳ|semester)\\s\\d)(?!\\d)`, 'iu');
 const DONG_TU = /^(?:da |duoc )?(?:lap|tinh|xay dung|phan tich|thiet ke|theo doi|ho tro|thuc hien|lam|viet|tong hop|thu thap|khao sat|du bao|toi uu|cai tien|to chuc|quan ly|phoi hop|nhap|xu ly|soan|tham gia|de xuat|kiem|so sanh|trinh bay|ve|do(?! an)|mo phong|dung|su dung|ung dung|lien he|tim|dat|sap xep|giam|tang|hoan thanh|dam nhan|phu trach|nghien cuu|danh gia|len|chuan bi|cap nhat|ban|tu van|dieu phoi|built|created|developed|designed|analy[sz]ed|managed|led|supported|assisted|prepared|collected|calculated|conducted|coordinated|improved|reduced|increased|optimi[sz]ed|implemented|organi[sz]ed|wrote|forecast(?:ed)?|used|performed|monitored|tracked|maintained|updated|researched|compared|proposed|presented|collaborated|participated|worked|handled|achieved|automated|modell?ed|simulated|evaluated|identified)\b/;
 const NHOM = /\bnhom\b(?! [a-z]\b)|\bteam\b|\bgroup\b|cung (?:cac )?ban|thanh vien/;
@@ -41,8 +41,8 @@ function laTieuDe(dong) {
   return MUC.find(([, re]) => re.test(g))?.[0] ?? null;
 }
 
-const SO_DON_VI = /(?:(?:giảm|tăng|tiết kiệm|đạt|hơn|khoảng|trên|dưới|top|reduced by|increased by|over|about|~)\s)?\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?(?:\s?[%+])?(?:\s(?:triệu|tỷ|nghìn|ngàn|million|k)\b)?(?:\s[\p{L}]{1,12}(?![\p{L}])){0,2}/giu;
-const NGAT = new Set('trong cho tu den va voi cua tai o la bang de theo tren duoi co duoc in for from to and with of at on by the a an using within per sang giua ve so nhu cung khi thi nhom xuong len con thanh'.split(' '));
+const SO_DON_VI = /(?:(?:giảm|tăng|tiết kiệm|đạt|hơn|khoảng|trên|dưới|top|reduced by|increased by|over|about)\s)?(?:[~≈]\s?)?(?:(?:VND|USD|EUR|US\$|\$|€)\s?)?\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?(?:\s?[%+])?(?:\s?(?:triệu|tỷ|nghìn|ngàn|million|billion|tr|bn|[MKB])(?![\p{L}\d]))?(?:\s?(?:VND|USD|đồng|đ)(?![\p{L}\d]))?(?:\s[\p{L}]{1,12}(?![\p{L}])){0,2}/giu;
+const NGAT = new Set('trong cho tu den va voi cua tai o la bang de theo tren duoi co duoc in for from to and with of at on by the a an using within per sang giua ve so nhu cung khi thi nhom xuong len con thanh vs versus or hoac than compared which'.split(' '));
 /** Con số có thật trong câu, kèm một hai chữ đứng sau cho biết đếm cái gì. */
 export function laySoLieu(chu) {
   const s = chu.slice(0, 1500).replace(new RegExp(THOI_GIAN.source, 'giu'), (m) => ' '.repeat(m.length));
@@ -105,7 +105,7 @@ export function nhapCv(chuTho) {
     me = null;
   };
   function them(chu, trong) {
-    const s = boRieng(chu, ten);
+    const s = boRieng(chu, ten).replace(/[[\]]/g, '').replace(/\s{2,}/g, ' ').trim(); // [ ] là chỗ người viết đánh dấu để điền
     if (s.length < 8 || !/\p{L}{2}/u.test(s)) return;
     const link = linkSach((s.match(LINK) ?? [])[0] ?? null) ?? trong?.link;
     const khongLink = s.replace(LINK, ' ').replace(/\s{2,}/g, ' ').replace(/[\s,;:|]+$/, '').trim() || s;

@@ -68,8 +68,24 @@ export function tachTen(chu, bat, { phapNhan = false } = {}) {
   return ten || null;
 }
 
+// "Công ty có máy lạnh", "công ty ở gần chợ", "công ty mình": công ty là chủ ngữ hay từ chung, không phải mở đầu của một cái tên.
+// So có dấu khi câu có dấu, để "Công ty Minh Long", "Công ty Đông Á" không bị loại nhầm.
+const SAU_CTY_CD = tapHop('hỗ cung cấp đóng tặng lo trả bao đài tổ tạo sẽ danh có luôn đã đang cam chi mong rất chuyên hoạt được vẫn không ở tại cho với về trong của mình em bên này là cần tuyển gần cách đặt chúng tụi tôi nào hàng lớn nước hiện chị anh sắp muốn mở tìm và thì mà nên');
+const SAU_CTY_KD = tapHop('ho cung tang dai se co luon da dang cam rat hoat duoc van khong o tai cho voi ve trong cua em ben nay la chung tui toi nao hang lon nuoc hien muon tim va thi ma nen dat provides provide offers offer will has is with in at for');
+export function congTyLamGi(chu) {
+  const m = /^(?:tổng |tong )?(?:công ty|cong ty|công ti|cty|tập đoàn|tap doan|company)\s+(\S+)(?:\s+(\S+))?/i.exec(chu);
+  if (!m) return false;
+  const t = tran(m[1]).normalize('NFC');
+  const sau = gap(tran(m[2] ?? ''));
+  if (/^(?:bao bi|co phan|co khi|co dien|duoc pham|duoc lieu|van tai|van chuyen|van phuc|da giay|dai ly|trong suot|tang truong)$/.test(`${gap(t)} ${sau}`)) return false;
+  const toanHoa = chu === chu.toUpperCase();
+  if (/^\p{Lu}/u.test(t) && !toanHoa) return false;
+  if (coDauViet(chu.slice(m[0].indexOf(m[1])))) return SAU_CTY_CD.has(t.toLowerCase());
+  return SAU_CTY_KD.has(gap(t));
+}
+
 const CHUNG = tapHop('cong ty cty tap doan tong tnhh mtv cp co phan trach nhiem huu han mot thanh vien minh chung toi em ben nay dang la doanh nghiep nuoc ngoai lon va san xuat thuong mai dich vu');
-const KHONG_LA_TEN = /^(?:thuc tap|tts|intern|nhan vien|chuyen vien|team|department|phong|bo phan|ban|khoa|truong|dai hoc|university|college|linkedin|facebook|zalo|email|cv|job|we|our|you|your|this|that|it|they|he|she|i|hi|hello|dear|chao|cac ban|minh|em|anh|chi|tui|toi|ben|chung|moi nguoi|co hoi|yeu cau|mo ta|quyen loi|lam viec|sinh vien|student|dia diem|vi tri|must|requirements?|interested|supply chain|logistics|procurement|purchasing|planning|warehouse|operations?|excel|power bi|sap|english|tieng|full|part|tuyen|can|hot|gap|urgent|new|the|a|an|all|if|please|for|are|do|what|who|when|where|how|why|here|at|in|on|as|and|or|with|from|to|by|quan|thang|nam|summer|spring|winter|fall|[a-z]*day)(?![a-z])/;
+const KHONG_LA_TEN = /^(?:hiring|tai|company|employer|about|thuc tap|tts|intern|nhan vien|chuyen vien|team|department|phong|bo phan|ban|khoa|truong|dai hoc|university|college|linkedin|facebook|zalo|email|cv|job|we|our|you|your|this|that|it|they|he|she|i|hi|hello|dear|chao|cac ban|minh|em|anh|chi|tui|toi|ben|chung|moi nguoi|co hoi|yeu cau|mo ta|quyen loi|lam viec|sinh vien|student|dia diem|vi tri|must|requirements?|interested|supply chain|logistics|procurement|purchasing|planning|warehouse|operations?|excel|power bi|sap|english|tieng|full|part|tuyen|can|hot|gap|urgent|new|the|a|an|all|if|please|for|are|do|what|who|when|where|how|why|here|at|in|on|as|and|or|with|from|to|by|quan|thang|nam|summer|spring|winter|fall|[a-z]*day)(?![a-z])/;
 const LA_NOI = (t) => {
   const v = timVung(t);
   return v.length > 0 && gap(t).split(' ').length <= 5 && !/(?:logistics|trading|foods?|group|corp|company|express|vietnam$)/.test(gap(t));
@@ -108,10 +124,10 @@ export function tenTrongCau(cau) {
     if (!tot || diem > tot.diem) tot = { diem, ten, goc: c.goc };
   };
   for (const [i, c] of cau.slice(0, 14).entries()) {
-    if (c.tieuDe || c.gap.length > 900 || c.muc === 'yeu_cau' || c.muc === 'uu_tien') continue;
+    if (c.tieuDe || c.gap.length > 900 || c.muc === 'quyen_loi' || c.muc === 'yeu_cau' || c.muc === 'uu_tien') continue;
     const g = c.gap;
     const xa = Math.min(i, 6) * 0.25;
-    for (const m of g.matchAll(/(?<![a-z])(?:tong )?(?:cong ty|cty|cong ti|tap doan)\s(?!(?:minh|chung|toi|em|ben|tui|dang|la|nay|nuoc|lon|hang|da|se|voi|co (?!phan)))/g)) xet(5 - xa, tachTen(c.chu, m.index, { phapNhan: true }), c, true);
+    for (const m of g.matchAll(/(?<![a-z])(?:tong )?(?:cong ty|cty|cong ti|tap doan)\s/g)) if (!congTyLamGi(c.chu.slice(m.index, m.index + 60))) xet(5 - xa, tachTen(c.chu, m.index, { phapNhan: true }), c, true);
     for (const [diem, re] of DAN) {
       for (const m of g.matchAll(re)) {
         const b = m.index + m[0].length;
@@ -130,6 +146,13 @@ export function tenTrongCau(cau) {
       const ten = k && tachTen(c.chu, b);
       if (ten && SAU_LA_TEN.test(g.slice(b + ten.length))) xet(4 - xa, ten, c);
     }
+    // Đơn vị không bắt đầu bằng "công ty": "Hợp tác xã X", "Xí nghiệp X", "Nhà máy X"
+    for (const m of g.matchAll(/(?<![a-z])(?:hop tac xa|xi nghiep|nha may|xuong|trung tam|vien|tong kho|cua hang|sieu thi|benh vien|co so)\s/g)) {
+      if (!/\p{Lu}/u.test(c.chu[m.index]) || !/\p{Lu}/u.test(c.chu[m.index + m[0].length] ?? '')) continue;
+      const than = tachTen(c.chu, m.index + m[0].length);
+      const ten = than && c.chu.slice(m.index, m.index + m[0].length) + than;
+      if (ten && (m.index < 3 || SAU_LA_TEN.test(g.slice(m.index + ten.length)))) xet(5 - xa, ten, c);
+    }
     // Chủ ngữ của "đang tuyển", "is looking for"
     const chao = CHAO.exec(g)?.[0].length ?? 0;
     if (/\p{Lu}/u.test(c.chu[chao] ?? '')) {
@@ -147,6 +170,8 @@ const TT_VI = /(?<![a-z])(?:thuc tap sinh|tts|thuc tap vien|sinh vien thuc tap|t
 const HET_VT_CD = tapHop('tại ở làm cho để có với trong mức lương đi năm đợt khoá khóa tham đang cần sẽ được là nhé nha ạ nhận gấp ngay hoặc biết biết, giúp cùng mà thì hiện full-time part-time fulltime parttime full part và,');
 const HET_VT_KD = tapHop('o de voi trong muc di nam dot dang can se duoc la nhe nha nhan gap ngay hoac giup ma thi hien full-time part-time fulltime parttime full part');
 const HET_VT_KD2 = { tai: /^(?:chinh|lieu|san|xe|khoan)/, lam: /^(?:$)/, cho: /^(?:$)/, co: /^(?:khi|dien|so)/, tu: /^(?!\d|ngay|thang|thu |dau|nay|quan|bay gio|xa)/, luong: /^$/, khoa: /^hoc/ };
+// Chữ dừng nhưng nằm trong từ ghép tên việc: "giao nhận", "hiện trường"
+const CAP_VT = /^(?:giao|tiep|xac|don) nhan |^\S* (?:hien truong|co (?:khi|dien|so)|lam san)/;
 const DON_VI = /^(?:bo phan|phong|team|khoi|mang|nhom)(?![a-z])/;
 const TRAI_EN = tapHop('a an the for our as hiring seeking need needs looking of one two three is are this that talented motivated passionate enthusiastic dynamic new join your paid to in at with offers offering open exciting wanted be become recruiting recruit currently now some several more 01 02 an available we you i role position urgent:');
 
@@ -179,8 +204,8 @@ export function viTriTrongCau(chu) {
         lay.push(x);
         continue;
       }
-      if (dau ? HET_VT_CD.has(low) || (low === 'tháng' && /\d/.test(sau)) || (low === 'từ' && /^(?:\d|ngay|thang|thu |dau|nay|bay gio|xa|$)/.test(sau)) || (low === 'và' && /^(?:hoc|lam|duoc|co|tham|biet)/.test(sau)) : HET_VT_KD.has(kg) || (Object.hasOwn(HET_VT_KD2, kg) && !HET_VT_KD2[kg].test(sau)) || (kg === 'thang' && /\d/.test(sau))) break;
-      if (/^(?:to|for|in|at|with|who|and|as|on|from|is|are|will|role|position|join|based)$/.test(low)) break;
+      if (dau ? (HET_VT_CD.has(low) && !CAP_VT.test(`${gap(lay.at(-1)?.t ?? '')} ${kg} ${sau}`)) || (low === 'tháng' && /\d/.test(sau)) || (low === 'từ' && /^(?:\d|ngay|thang|thu |dau|nay|bay gio|xa|$)/.test(sau)) || (low === 'và' && /^(?:hoc|lam|duoc|co|tham|biet)/.test(sau)) : (HET_VT_KD.has(kg) && !CAP_VT.test(`${gap(lay.at(-1)?.t ?? '')} ${kg} ${sau}`)) || (Object.hasOwn(HET_VT_KD2, kg) && !HET_VT_KD2[kg].test(sau)) || (kg === 'thang' && /\d/.test(sau))) break;
+      if (!dau && /^(?:to|for|in|at|with|who|and|as|on|from|is|are|will|role|position|join|based)$/.test(low)) break;
       lay.push(x);
       if (/[,.;:!?)|]$/.test(x.t) || lay.length >= 10) break;
     }
@@ -213,4 +238,4 @@ export function viTriTrongCau(chu) {
 }
 
 /** Câu văn (có chủ ngữ, động từ) hay chỉ là một dòng tiêu đề. */
-export const laCauVan = (g) => /[.!?]$/.test(g) || g.length > 90 || /(?<![a-z])(?:dang (?:can|tim|tuyen|thieu|mo)|minh|cac ban|chung toi|ben (?:em|chi|tui)|is|are|we|our|you|join|looking|seeking|cho sinh vien|co hoi|lam (?:viec )?(?:tai|o)|nhe|nha|hello|hi|chao|can (?:tuyen|tim)|muon tim)(?![a-z])/.test(g);
+export const laCauVan = (g) => /[.!?]$/.test(g) || g.length > 90 || /(?<![a-z])(?:dang (?:can|tim|tuyen|thieu|mo)|minh|cac ban|chung toi|ben (?:em|chi|tui)|is|are|we|our|you|join|looking|seeking|cho sinh vien|co hoi|lam (?:viec )?(?:tai|o)|nhe|nha|hello|hi|chao|can (?:tuyen|tim)|muon tim|(?<=[a-z] )(?:can|tim) (?:gap |them )?(?:\d{1,2}|mot|ban|thuc tap|tts))(?![a-z])/.test(g);
