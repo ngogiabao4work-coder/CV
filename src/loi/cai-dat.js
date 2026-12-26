@@ -4,7 +4,7 @@ import { giaoDich } from './giao-dich.js';
 
 export const MAC_DINH = {
   // Gom
-  tu_khoa: ['supply chain', 'chuỗi cung ứng', 'logistics', 'mua hàng', 'purchasing', 'procurement', 'kế hoạch sản xuất', 'production planning', 'demand planning', 'tồn kho', 'inventory', 'kho vận', 'warehouse', 'xuất nhập khẩu'],
+  tu_khoa: ['supply chain', 'chuỗi cung ứng', 'cung ứng', 'logistics', 'mua hàng', 'thu mua', 'sourcing', 'merchandise', 'merchandising', 'material planning', 'material control', 'purchasing', 'procurement', 'kế hoạch sản xuất', 'production planning', 'demand planning', 'tồn kho', 'inventory', 'kho vận', 'warehouse', 'xuất nhập khẩu'],
   tu_loai: ['kinh doanh bất động sản', 'telesales', 'bảo hiểm nhân thọ'],
   khu_vuc: ['hcm', 'dong_nai', 'binh_duong'],
   chi_thuc_tap: true,

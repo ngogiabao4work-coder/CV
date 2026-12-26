@@ -27,6 +27,7 @@ export class DuTrang extends Error {
 const TEN_APP = 'Mozilla/5.0 (compatible; RadarThucTap/1.0; ung dung tim viec ca nhan)';
 const TO_NHAT = { html: 4 * 1024 * 1024, json: 16 * 1024 * 1024 };
 const NGHI_IT_NHAT = 3000;
+const ROT_MANG = -1; // status của LoiTrang khi chưa nhận được câu trả lời nào
 
 export function ngu(ms, hieu) {
   return new Promise((xong, hong) => {
@@ -138,7 +139,7 @@ export function taoNguoiDi({ ten, toiDa = 40, nghi = [3200, 7000], hanCho = 2500
       } catch (e) {
         if (hieu?.aborted) throw new DaDung();
         if (e instanceof LoiTrang) throw e;
-        throw new LoiTrang(het.aborted ? `${ten} trả lời quá lâu.` : `Không vào được ${ten}. Kiểm tra mạng rồi gom lại.`);
+        throw new LoiTrang(het.aborted ? `${ten} trả lời quá lâu.` : `Không vào được ${ten}. Kiểm tra mạng rồi gom lại.`, ROT_MANG);
       }
       const chan = lyDoChan({ ten, status: tra.status, dau: tra.headers, than, url: toi, url_xin: url });
       if (chan) throw new BiChan(chan);
@@ -157,7 +158,7 @@ export function taoNguoiDi({ ten, toiDa = 40, nghi = [3200, 7000], hanCho = 2500
         return await motLan(url, tuy);
       } catch (e) {
         // máy chủ lỗi hoặc rớt mạng thì thử lại đúng một lần
-        if (!(e instanceof LoiTrang) || lan > 1 || (e.status && e.status < 500)) throw e;
+        if (!(e instanceof LoiTrang) || lan > 1 || !(e.status === ROT_MANG || e.status >= 500)) throw e;
       }
     }
   }

@@ -4,7 +4,9 @@ import { ngayHopLe, hienNgay } from '../loi/ngay.js';
 import { gap, tachCau } from './cau.js';
 import { timTrongCau, kyNang, tenKyNang } from './ky-nang.js';
 import { timNgay, chotNgay, timThang, chotThang } from './ngay-tin.js';
-import { timVung } from './vung.js';
+import { docHan } from './han.js';
+import { tachTen, tenTrongCau, viTriTrongCau, laCauVan } from './ten-tin.js';
+import { timVung, TEN_VUNG } from './vung.js';
 import { PHIEU_TRONG } from './phieu.js';
 
 // ---------- Tiêu đề mục ----------
@@ -65,90 +67,21 @@ function chiaMuc(cau) {
   return ra;
 }
 
-// ---------- Hạn nộp ----------
-const DAU_HAN = /han (?:chot |cuoi |cuoi cung )?(?:nop|nhan|ung tuyen|dang ky|apply|gui)|han chot|han cuoi|het han|ngay het han|thoi han (?:nop|nhan|ung|dang)|deadline|closing date|close[sd]? on|closes?:|expir(?:y|es|ed|ation)|apply (?:by|before|until)|applications? (?:close|due|deadline|period)|last (?:day|date) (?:to|for)|thoi gian (?:nhan|nop) (?:ho so|cv|don)|(?:nhan|nop|gui) (?:ho so|cv|don)(?:[^.]|\.(?=\S)){0,60}?(?:den het|truoc|den ngay|toi ngay|den hết|het ngay)|(?:submit|send)(?:[^.]|\.(?=\S)){0,80}?\b(?:by|before|no later than)|valid (?:until|through|till)|ngay ket thuc nhan/g;
-const DAU_HAN_YEU = /(?:truoc|den het|het|toi het|cham nhat|muon nhat)(?: ngay)?|before|no later than|until/g;
-const NOP = /nop|ung tuyen|ho so|\bcv\b|dang ky|apply|application|resume|gui ve/;
-const KHONG_PHAI_HAN = /phong van|interview|bat dau|start|onboard|nhan viec|di lam|ket qua|result|ngay dang|dang ngay|dang luc|posted|cap nhat|updated|thanh lap|khai giang|hop dong|thu viec|workshop|test/;
-const TOI_KHI_DU = /(?:den|toi|cho den|cho toi) khi (?:tuyen )?(?:du|tim duoc)|khi (?:tuyen )?du (?:so luong|nguoi|chi tieu)|tuyen lien tuc|nhan ho so lien tuc|until (?:the )?(?:position|vacancy|role|suitable|it|we|filled)[^.]{0,40}|rolling basis|open until/;
-
-function docHan(cau, neo, canhBao) {
-  const thay = []; // {ngay, kieu, chu, goc}
-  let toiKhiDu = null;
-  const thu = (c, tu, manh) => {
-    let doan = c.gap.slice(tu, tu + 140);
-    const chan = doan.search(KHONG_PHAI_HAN);
-    if (chan > 0) doan = doan.slice(0, chan);
-    const ds = timNgay(doan);
-    if (!ds.length || (!manh && ds[0].tu > 25) || ds[0].tu > 90) return false;
-    let x = ds[0];
-    const y = ds[1];
-    // "từ 01/01 đến 15/01/2027": lấy ngày cuối, mượn năm cho nhau
-    if (y && /^\s*(?:\([^)]{0,20}\)\s*)?(?:-|~|den|toi|to|until|till|through|>|→)+\s*(?:het\s*)?(?:ngay\s*)?$/.test(doan.slice(x.den, y.tu))) x = y;
-    const ngay = chotNgay(x, neo);
-    if (!ngay) return false;
-    thay.push({ ngay, kieu: x.nam ? 'ro' : 'suy_nam', chu: c.chu.slice(tu + x.tu, tu + x.den).trim(), goc: c.goc });
-    return true;
-  };
-  for (let i = 0; i < cau.length; i++) {
-    const c = cau[i];
-    const du = TOI_KHI_DU.exec(c.gap);
-    if (du && !toiKhiDu && /nop|ung tuyen|tuyen|ho so|nhan|apply|application|deadline|han|until|open|rolling/.test(c.gap)) toiKhiDu = { chu: c.chu.slice(du.index, du.index + du[0].length), goc: c.goc };
-    let duoc = false;
-    for (const m of c.gap.matchAll(DAU_HAN)) {
-      // "không có hạn nộp", "hết hạn hợp đồng"
-      if (/^het han/.test(m[0]) && /hop dong|bao hanh|visa/.test(c.gap)) continue;
-      const cum = /(?:den het|truoc|den ngay|toi ngay|by|before|than)$/.test(m[0]);
-      if (thu(c, m.index + (cum ? m[0].length : 0), true)) {
-        duoc = true;
-        break;
-      }
-      // Trang việc làm hay để nhãn một dòng, ngày ở dòng sau.
-      if (c.gap.length < 45 && m.index + m[0].length >= c.gap.length - 12) {
-        const s = cau[i + 1];
-        const ds = s ? timNgay(s.gap.slice(0, 60)) : [];
-        if (ds.length && ds[0].tu < 14 && !KHONG_PHAI_HAN.test(s.gap.slice(0, ds[0].tu))) duoc = thu(s, 0, true);
-        if (duoc) {
-          const x = thay.at(-1);
-          if (cauLienNhau(c, s)) x.goc = s.goc;
-          break;
-        }
-      }
-      // "31/12/2026 là hạn chót", "31/12/2026 (hạn nộp)"
-      const truoc = timNgay(c.gap.slice(Math.max(0, m.index - 30), m.index));
-      if (truoc.length && !KHONG_PHAI_HAN.test(c.gap.slice(0, m.index))) {
-        duoc = thu({ ...c }, Math.max(0, m.index - 30) + truoc.at(-1).tu, true);
-        if (duoc) break;
-      }
-    }
-    if (duoc) continue;
-    if (!NOP.test(c.gap) && c.muc !== 'cach_nop') continue;
-    for (const m of c.gap.matchAll(DAU_HAN_YEU)) if (NOP.test(c.gap) && !KHONG_PHAI_HAN.test(c.gap.slice(Math.max(0, m.index - 25), m.index)) && thu(c, m.index + m[0].length, false)) break;
-  }
-  const khac = [...new Map(thay.map((t) => [t.ngay, t])).values()];
-  if (!khac.length) return toiKhiDu ? { ngay: null, kieu: 'toi_khi_du', ...toiKhiDu } : { ngay: null, kieu: 'khong_ghi', chu: null, goc: null };
-  // Ghi rõ năm đáng tin hơn suy năm. Hai ngày khác nhau: lấy ngày sớm nhất chưa qua, và báo.
-  const ro = khac.filter((t) => t.kieu === 'ro');
-  const xet = (ro.length ? ro : khac).sort((a, b) => (a.ngay < b.ngay ? -1 : 1));
-  const chon = xet.find((t) => t.ngay >= neo.homNay) ?? xet.at(-1);
-  if (xet.length > 1) canhBao.push(`Tin ghi ${xet.length} hạn nộp khác nhau: ${xet.map((t) => hienNgay(t.ngay)).join(', ')}. App lấy ${hienNgay(chon.ngay)}, bạn xem lại tin gốc.`);
-  return chon;
-}
-const cauLienNhau = (a, b) => b.dong - a.dong <= 1;
-
 // ---------- Thời gian ----------
 const SO_CHU = { mot: 1, hai: 2, ba: 3, bon: 4, nam: 5, sau: 6, bay: 7, tam: 8, chin: 9, muoi: 10, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
 const so = (s) => (s === undefined ? null : /^\d/.test(s) ? parseFloat(s.replace(',', '.')) : (SO_CHU[s] ?? null));
 const SO = '(\\d{1,2}(?:[.,]5)?|mot|hai|ba|bon|sau|one|two|three|four|five|six|seven|eight|nine|ten|twelve)';
 const NOI = '\\s{0,2}(?:-|~|den|toi|to|or|hoac|\\/|and|va)\\s{0,2}';
 const RE_THANG = new RegExp(`(?<![\\d/.,a-z])${SO}(?:\\s?\\(\\d{1,2}\\))?(?:\\s{0,2}(?:thang|months?))?(?:${NOI}${SO})?(?:\\s?\\+)?[\\s-]{0,2}(?:thang|months?)\\b(?!\\s{0,2}(?:\\d|\\/\\s?\\d))`, 'g');
+// "12 weeks", "nửa năm"
+const RE_KY_KHAC = new RegExp(`(?<![\\d/.,a-z])(?:${SO}(?:${NOI}${SO})?\\s?\\+?[\\s-]{0,2}(?:tuan|weeks?)\\b|nua nam(?! (?:dau|cuoi))|half a year|half[ -]year)`, 'g');
 const RE_NGAY_TUAN = new RegExp(`(?<![\\d/.,a-z])${SO}(?:${NOI}${SO})?\\s?\\+?\\s{0,2}(?:full[ -]?|working |lam viec |work )?(?:ngay|days?|buoi|sessions?)(?: lam(?: viec)?| lien tuc| co dinh| full| tro len)?\\s{0,2}(?:\\/|\\/\\s?1|mot|moi|1|per|a|each|every|in a|trong|tren|trong 1|trong mot)?\\s{0,2}(?:tuan|weeks?|wk)\\b`, 'g');
 // "tuần lên kho được 4 ngày", "mỗi tuần đi làm 3 buổi"
 const RE_TUAN_NGAY = new RegExp(`\\btuan\\s(?!nay|sau|truoc|toi|dau)[a-z ]{0,24}?${SO}(?:${NOI}${SO})?\\s(ngay|buoi)\\b`, 'g');
 const THU = { 'thu 2': 2, 'thu hai': 2, t2: 2, monday: 2, mon: 2, 'thu 3': 3, 'thu 6': 6, 'thu sau': 6, t6: 6, friday: 6, fri: 6, 'thu 7': 7, 'thu bay': 7, t7: 7, saturday: 7, sat: 7, 'thu 5': 5, thursday: 5, 'chu nhat': 8, cn: 8, sunday: 8 };
 const RE_THU = /\b(thu 2|thu hai|t2|monday|mon|thu 3)\b\s{0,2}(?:-|~|den|toi|to|through|->|→)\s{0,2}(?:het\s)?(?:sang\s|trua\s|chieu\s)?(thu 5|thursday|thu 6|thu sau|t6|friday|fri|thu 7|thu bay|t7|saturday|sat|chu nhat|cn|sunday)\b/;
 const KHONG_PHAI_KY = /kinh nghiem|experience|thu viec|probation|bao hiem|luong thang|thang luong|thang 13|review|danh gia|xet tang|moi \d|every \d|\/\s?lan|bao hanh|cam ket hoan|nam thanh lap|trong vong|within|gan nhat|recent|past|last \d|toeic|ielts|chung chi|certificate|co hieu luc|valid/;
-const LA_KY = /thuc tap|intern|cam ket|commit|thoi gian|duration|period|hop dong|contract|toi thieu|it nhat|at least|minimum|lam viec|full[ -]?time|toan thoi gian|part|ky han|thoi han|available|availability|lien tuc|theo hoc|programme?|chuong trinh|tro len|di (?:lam )?duoc/;
+const LA_KY = /thuc tap|intern|cam ket|commit|thoi gian|duration|period|hop dong|contract|toi thieu|it nhat|at least|minimum|lam viec|full[ -]?time|toan thoi gian|part|ky han|thoi han|available|availability|lien tuc|theo hoc|program|chuong trinh|tro len|keo dai|theo (?:duoc|du)|gan bo|dong hanh|\bstay|\blasts?\b|months? long|placement|rotation|with us|di lam|(?:full|ca|tron) ky|\blam (?:duoc|du|nua|trong|khoang|\d)|di duoc|di (?:lam )?duoc/;
 
 function docThoiGian(cau, neo, tieuDe) {
   const r = { so_thang: null, ngay_tuan: null, toan_thoi_gian: null, bat_dau: null, chu: null };
@@ -157,6 +90,7 @@ function docThoiGian(cau, neo, tieuDe) {
     if (!goc.some((x) => x.goc === c.goc)) goc.push({ goc: c.goc, chu: doan });
   };
   const tatCa = tieuDe ? [{ chu: tieuDe, gap: gap(tieuDe), goc: tieuDe, muc: 'tieu_de' }, ...cau] : cau;
+  let khoang = null;
   let full = null;
   let part = null;
   let theoThu = null;
@@ -176,6 +110,27 @@ function docThoiGian(cau, neo, tieuDe) {
         if (!la) continue;
         let diem = (/thuc tap|intern/.test(quanh) ? 3 : 0) + (/cam ket|commit|toi thieu|it nhat|at least|minimum|thoi gian|duration|period/.test(quanh) ? 3 : 0) + (c.muc === 'tieu_de' ? 2 : 0) + (c.muc === 'yeu_cau' ? 1 : 0) - (c.muc === 'quyen_loi' ? 3 : 0);
         diemThang.push({ diem, thang: b && b < a ? b : a, c, doan: m[0] });
+      }
+    }
+    if (LA_KY.test(g) && c.muc !== 'cong_ty') {
+      for (const m of g.matchAll(RE_KY_KHAC)) {
+        const quanh = g.slice(Math.max(0, m.index - 45), m.index + m[0].length + 30);
+        if (KHONG_PHAI_KY.test(quanh) || /dao tao|training|dau tien|first/.test(quanh) || /(?:sau|after|moi|every|each|\/)\s*$/.test(g.slice(Math.max(0, m.index - 14), m.index))) continue;
+        const a = m[1] ? Math.min(so(m[1]) ?? 99, so(m[2]) ?? 99) : null;
+        if (m[1] && (a < 4 || a > 52)) continue;
+        // 4 tuần tính tròn 1 tháng, làm tròn tới nửa tháng
+        diemThang.push({ diem: 1 + (/thuc tap|intern|thoi gian|duration|period/.test(quanh) ? 2 : 0) - (c.muc === 'quyen_loi' ? 3 : 0), thang: m[1] ? Math.round((a / 4.345) * 2) / 2 : 6, c, doan: m[0] });
+      }
+      // "Thực tập từ 05/01/2027 đến 05/04/2027"
+      if (!khoang && /thuc tap|intern|duration|period|program|placement|thoi gian lam/.test(g) && !/nop|ung tuyen|apply|application|dang k[yi]|phong van|interview/.test(g)) {
+        const ds = timNgay(g).filter((x) => x.d !== null);
+        for (let i = 0; i + 1 < ds.length && !khoang; i++) {
+          if (!/^\s*(?:-|~|den|toi|to|until|till|through|→|het|ngay|\s)+$/.test(g.slice(ds[i].den, ds[i + 1].tu))) continue;
+          const y = ds[i + 1].y ?? ds[i].y ?? 2027;
+          const n1 = Date.UTC(ds[i].y ?? (ds[i].m > ds[i + 1].m ? y - 1 : y), ds[i].m - 1, ds[i].d);
+          const thang = Math.round(((Date.UTC(y, ds[i + 1].m - 1, ds[i + 1].d) - n1) / 864e5 / 30.4) * 2) / 2;
+          if (thang >= 1 && thang <= 12) khoang = { diem: 2, thang, c, doan: g.slice(ds[i].tu, ds[i + 1].den) };
+        }
       }
     }
     if (r.ngay_tuan === null && (c.muc !== 'cong_ty' || LA_KY.test(g))) {
@@ -202,6 +157,7 @@ function docThoiGian(cau, neo, tieuDe) {
     if (!full && !hua && /full[ -]?time|toan thoi gian|toan (?:bo )?thoi gian|40 (?:hours|gio)/.test(g)) full = c;
     if (!part && !hua && /part[ -]?time|ban thoi gian/.test(g)) part = c;
   }
+  if (khoang) diemThang.push(khoang);
   if (diemThang.length) {
     const t = diemThang.sort((a, b) => b.diem - a.diem)[0];
     r.so_thang = t.thang;
@@ -249,7 +205,7 @@ function docThoiGian(cau, neo, tieuDe) {
 
 // ---------- Sinh viên hay đã tốt nghiệp ----------
 const LA_SV = /sinh vien|dang (?:theo )?hoc|nam (?:3|4|ba|tu|cuoi)\b|student|undergraduate|final[ -]year|(?:third|fourth|3rd|4th|last|senior)[ -](?:and |or |\/|- ?)?(?:\w+ )?year|penultimate|currently (?:enrolled|pursuing|studying)|enrol|pursuing|sap tot nghiep|chuan bi tot nghiep|giay gioi thieu/;
-const LA_TN = /moi (?:ra truong|tot nghiep)|vua (?:moi )?(?:ra truong|tot nghiep)|da tot nghiep|fresh[ -]?(?:graduates?|er)|(?:recent|new|newly)[ -]?graduat|\bgraduates?\b(?! school)|sinh vien (?:da |moi )?tot nghiep|just graduated|tot nghiep (?:dai hoc|cao dang|dh|cd|cac)|completed (?:their |your |the |all )?(?:academic|university|coursework|degree)|hoan thanh (?:chuong trinh|khoa hoc|het mon|cac mon)/;
+const LA_TN = /moi (?:ra truong|tot nghiep)|vua (?:moi )?(?:ra truong|tot nghiep)|da tot nghiep|fresh[ -]?(?:graduates?|er)|(?:recent|new|newly)[ -]?graduat|\bgraduates?\b(?! school)|sinh vien (?:da |moi )?tot nghiep|just graduated|tot nghiep (?:dai hoc|cao dang|dh|cd|cac)|(?:recently|newly|just) graduated|completed (?:their |your |the |all )?(?:academic|university|coursework|degree)|hoan thanh (?:chuong trinh|khoa hoc|het mon|cac mon)/;
 const CHI_TN = /(?:chi nhan|chi tuyen|only)[^.]{0,40}(?:tot nghiep|graduat)|must have (?:already )?(?:completed (?:their |your |the )?academic|graduated)|da tot nghiep|have (?:already )?graduated|completed (?:their |your )?academic (?:program|curriculum)/;
 const BUOC_SV = /(?:must|required to|need to) (?:be|remain|stay)[^.]{0,40}(?:student|enrolled)|confirmation of enrol|giay xac nhan sinh vien|enrol(?:led|ment)[^.]{0,40}(?:throughout|during|entire)|con la sinh vien|still (?:be )?(?:a )?(?:student|enrolled)/;
 
@@ -291,6 +247,8 @@ function docTroCap(cau, tieuDe) {
     const cue = /tro cap|phu cap|luong|allowance|salary|stipend|thu nhap|ho tro|wage|paid internship|remuneration|unpaid|khong luong/.exec(g);
     if (!cue || /chat luong|so luong|doi luong|khoi luong|trong luong|san luong|du luong|luong hang|luong cong viec|nang luong/.test(g) && !/tro cap|phu cap|muc luong|luong:|allowance|salary/.test(g)) continue;
     const tien = TIEN.test(g);
+    // "Đóng BHXH trên lương gross" nói về bảo hiểm, không phải trợ cấp
+    if (!tien && /\b(?:shui|bhxh|bao hiem|insurance)\b/.test(g) && !/tro cap|allowance|stipend/.test(g)) continue;
     let diem = (tien ? 5 : 0) + (/tro cap|phu cap (?:thuc tap|hang)|allowance|stipend|luong thuc tap|muc luong|co luong|salary|thu nhap/.test(g) ? 3 : 0) + (c.muc === 'quyen_loi' || c.muc === 'dau' ? 1 : 0) + (/canh tranh|thoa thuan|competitive|negotiable|unpaid|khong luong/.test(g) ? 1 : 0);
     if (!tien && /^(?:ho tro|luong)/.test(cue[0]) && !/muc luong|luong:|khong luong|co luong|luong thuc tap/.test(g)) diem = 0;
     if (c.muc === 'mo_ta' && !tien) diem = 0;
@@ -365,12 +323,12 @@ const LA_TT = /thuc tap|\bintern(?:s|ship|ships)?\b|\btts\b/;
 const LA_NV = /nhan vien|chuyen vien|truong (?:phong|nhom|bo phan)|giam doc|quan ly|manager|executive|officer|specialist|supervisor|engineer|leader|\blead\b|coordinator|director|ky su|nhan su kho|ke toan vien|assistant|tro ly|staff/;
 const KHONG_TT = /(?:khong|chua|not|no)\b[^.\n]{0,40}(?:thuc tap|intern)[a-z ]{0,10}/g;
 const LA_CHUC = /^(?:nhan vien|chuyen vien|ky su|truong (?:phong|nhom)|quan ly|giam doc|tro ly|cong tac vien|ke toan|thu kho|dieu phoi|(?:senior|junior|assistant) )/;
-const TEN_TRONG_CAU = /(?:Công ty|CÔNG TY|Cty|CTY|Tập đoàn|TẬP ĐOÀN|Tổng công ty)(?:\s(?:TNHH|MTV|CP|cổ phần|&|(?:phẩm|vận|mại|tải|tư|dựng|nghệ|vụ|tế|nghiệp|khẩu|và|sản|doanh|dịch|cụ|liệu|bì|sứ|gỗ)(?=\s\p{Lu})|[\p{Lu}\d][\p{L}\d&.'-]{0,24})){1,10}/u;
 /** "TUYỂN DỤNG: Thực tập sinh X" -> "Thực tập sinh X" */
 function gonViTri(s) {
   const m = /^(?:\[[^\]]{1,40}\]\s{0,2})?(?:(?:can |thong bao )?tuyen(?: dung| gap)?|vi tri(?: tuyen dung| ung tuyen| tuyen)?|position|we are hiring|hiring|urgent(?:ly)?(?: hiring)?)\s{0,2}[:|-]?\s{0,2}(?:\d{1,2}\s)?(?=\S)/.exec(gap(s));
   const con = m ? s.slice(m[0].length).trim() : s;
-  return con.length >= 5 ? con : s;
+  const gon = con.replace(/\s(?:năm |nam |đợt \d,? ?)?20\d\d$/i, '');
+  return gon.length >= 5 ? gon : s;
 }
 const PHAP_NHAN = /^(?:cong ty|cty|tap doan|tong cong ty|company|cong ty co phan|cong ty tnhh)\b/;
 
@@ -381,12 +339,13 @@ function docDauTin(cau, meta) {
   nguon.push(...cau.slice(0, 25));
   // Kiểu YBox: "[HCM] Công Ty X Tuyển Dụng Thực Tập Sinh Y Full-time 2026"
   for (const c of nguon.slice(0, 4)) {
+    if (laCauVan(c.gap) && !/^\[/.test(c.gap)) continue; // câu văn thì đọc bằng cách khác bên dưới
     const m = /^(?:\[[^\]]{1,40}\]\s{0,2})?(.{3,120}?)\s(?:tuyen dung|tuyen|is (?:hiring|looking for)|recruit(?:s|ing)?|hiring)\s(.{3,140})$/.exec(c.gap);
     if (!m) continue;
     const bat = c.gap.indexOf(m[1], c.gap.startsWith('[') ? c.gap.indexOf(']') : 0);
     const batViTri = c.gap.length - m[2].length;
     if (/cong ty|tap doan|group|corp|company|ngan hang|he thong|chuoi|thuong hieu|vietnam|viet nam/.test(m[1]) || LA_TT.test(m[2])) {
-      const ten = c.chu.slice(bat, bat + m[1].length).trim();
+      const ten = c.chu.slice(bat, bat + m[1].length).replace(/\s(?:(?:hiện |đang )*(?:cần|mở đợt|mở|thông báo|dang can|can|thong bao)|hiện|đang)$/i, '').trim();
       if (!/^(?:thong bao|tin|vi tri|can|we are)$/i.test(gap(ten))) {
         ra.cong_ty = ten;
         ra.goc_cong_ty = c.goc;
@@ -419,31 +378,60 @@ function docDauTin(cau, meta) {
     }
   }
   // Dòng đầu là tên công ty, dòng kế là vị trí
-  const laViTri = (x) => x && x.gap.length < 110 && (LA_TT.test(x.gap) || LA_CHUC.test(gap(gonViTri(x.chu)))) && !NHAN_TRANG.test(x.gap) && !/kinh nghiem|khong|yeu cau|[.!?]$/.test(x.gap);
+  const laViTri = (x) => x && x.gap.length < 110 && (LA_TT.test(x.gap) || LA_CHUC.test(gap(gonViTri(x.chu)))) && !NHAN_TRANG.test(x.gap) && !/kinh nghiem|khong|yeu cau|[.!?;]$|^(?:nhan )?(?:thuc tap(?: sinh)?|tts|interns?(?:hip)?)$|your (?:name|cv)|tieu de|subject/.test(x.gap);
   const [d0, d1, d2] = cau;
   if (!ra.cong_ty && d0 && !meta.tieu_de && d0.gap.length <= 80 && !d0.tieuDe && !LA_TT.test(d0.gap) && !LA_CHUC.test(d0.gap) && !/[:!?@]|\b(?:tuyen|hiring|chao|hello|hi|can|tim|minh|ban)\b/.test(d0.gap) && (laViTri(d1) || laViTri(d2))) Object.assign(ra, { cong_ty: d0.chu, goc_cong_ty: d0.goc });
   if (!ra.cong_ty) {
     const c = cau.slice(0, 15).find((x) => PHAP_NHAN.test(x.gap) && x.gap.length < 110 && !/ (?:dang|can|tuyen|chung toi|is|are|la) /.test(x.gap));
-    if (c) Object.assign(ra, { cong_ty: c.chu.replace(/[.,:]$/, ''), goc_cong_ty: c.goc });
+    if (c) Object.assign(ra, { cong_ty: laCauVan(c.gap) ? tachTen(c.chu, 0, { phapNhan: true }) : c.chu.replace(/[.,:]$/, ''), goc_cong_ty: c.goc });
   }
-  if (!ra.cong_ty) for (const x of cau.slice(0, 12)) {
-    const m = TEN_TRONG_CAU.exec(x.chu.slice(0, 600));
-    if (!m) continue;
-    Object.assign(ra, { cong_ty: m[0].replace(/[.,-]+$/, ''), goc_cong_ty: x.goc });
-    break;
+  if (!ra.cong_ty) {
+    // Một dòng chỉ có tên pháp nhân, thường nằm cuối tin ở phần liên hệ
+    const c = cau.find((x) => /^(?:tong )?(?:cong ty|cty) (?:tnhh|co phan|cp|trach nhiem|mtv)\s/.test(x.gap) && x.gap.length < 100 && !/[!?]$/.test(x.gap) && x.muc !== 'yeu_cau');
+    const ten = c && tachTen(c.chu, 0, { phapNhan: true });
+    if (ten && ten.length > 14) Object.assign(ra, { cong_ty: ten, goc_cong_ty: c.goc });
+  }
+  if (!ra.cong_ty) {
+    const t = tenTrongCau(cau);
+    if (t) Object.assign(ra, { cong_ty: t.ten, goc_cong_ty: t.goc });
   }
   if (!ra.vi_tri) {
-    const c = cau.slice(0, 15).find(laViTri);
+    const dauTien = cau.slice(0, 15);
+    const c = dauTien.find((x) => laViTri(x) && !laCauVan(x.gap));
     if (c) Object.assign(ra, { vi_tri: c.chu, goc_vi_tri: c.goc });
-    else for (const x of cau.slice(0, 12)) {
-      const m = /(?:thuc tap sinh|\btts\b|thuc tap)\s[^,.;:()!?\n]{3,60}/.exec(x.gap);
-      if (!m || /khong (?:nhan|tinh|tuyen)/.test(x.gap)) continue;
-      Object.assign(ra, { vi_tri: x.chu.slice(m.index, m.index + m[0].length).trim(), goc_vi_tri: x.goc });
-      break;
+    else {
+      let tot = null;
+      for (const x of dauTien) {
+        if (x.muc === 'quyen_loi' || /khong (?:nhan|tinh|tuyen)|(?:your|ten) cv|your name|tieu de/.test(x.gap)) continue;
+        const v = viTriTrongCau(x.chu.slice(0, 900));
+        if (v && (!tot || v.diem > tot.diem + 0.6)) tot = { ...v, goc: x.goc };
+      }
+      if (tot) Object.assign(ra, { vi_tri: tot.t, goc_vi_tri: tot.goc });
     }
   }
-  if (ra.vi_tri) ra.vi_tri = gonViTri(ra.vi_tri);
+  if (ra.vi_tri) ra.vi_tri = gonViTri(ra.vi_tri).replace(/^\p{Ll}/u, (x) => x.toUpperCase());
   return ra;
+}
+
+/** Nơi làm nằm trong câu văn: chỉ giữ cụm có địa danh, không lôi cả câu chào vào ô "nơi làm". */
+function gonNoi(chu) {
+  const dai = chu.length > 70 || laCauVan(gap(chu));
+  if (!dai) return cat(chu, 160);
+  const ve = chu.split(/(?<=[,;!?()|])|(?<=\.)\s|\s[-–]\s/);
+  const co = ve.map((v) => timVung(v).length > 0 || /^\s?(?:\d+[a-z]?\s|số \d|phường|quận|huyện|kcn|khu công nghiệp|p\.|q\.|đường|tòa|lầu|tầng)/i.test(v));
+  const i = ve.findIndex((v) => timVung(v).length > 0);
+  if (i < 0) return timVung(chu).map((v) => TEN_VUNG[v]).join(', ') || cat(chu, 160);
+  let a = i;
+  let b = i;
+  while (a > 0 && co[a - 1]) a--;
+  while (b + 1 < ve.length && co[b + 1]) b++;
+  const doan = ve.slice(a, b + 1).join(' ').replace(/\s{2,}/g, ' ').trim();
+  const g = gap(doan);
+  // Bắt đầu sau chữ "tại", "ở", "in" gần địa danh nhất
+  let bat = 0;
+  for (const m of g.matchAll(/(?<![a-z])(?:tai|o|in|at|khu vuc|based in|noi lam viec)\s/g)) if (timVung(doan.slice(m.index + m[0].length)).length) bat = m.index + m[0].length;
+  const ra = doan.slice(bat).replace(/^[\s(,.;:-]+|[\s),.;:!?-]+$/g, '').replace(/\s(?:nha|nhé|nhe|ạ|nè)$|\s(?:to|for|and|with|để|cho|từ)\s.*$/i, '');
+  return ra.length <= 90 && ra.length > 1 ? ra : timVung(chu).map((v) => TEN_VUNG[v]).join(', ');
 }
 
 function docNoiLam(cau, meta) {
@@ -466,48 +454,77 @@ function docNoiLam(cau, meta) {
     }
   }
   if (metaVung.length) {
+    // Trang ghi Hà Nội mà tiêu đề ghi Củ Chi: giữ cả hai để không giấu nhầm, và nhắc người dùng xem lại
+    const tdVung = timVung(meta.tieu_de ?? '').filter((v) => v !== 'tu_xa');
+    if (tdVung.length && !tdVung.some((v) => metaVung.includes(v))) return { chu: cat(`${sach(meta.noi_lam)} (tiêu đề ghi ${tdVung.map((v) => TEN_VUNG[v]).join(', ')})`, 160), vung: [...tdVung, ...metaVung], goc: null, lech: true };
     // Nguồn đã cho nơi làm. Tin ghi quận/huyện cụ thể hơn thì dùng để chỉnh "TP.HCM" mới sáp nhập.
     const chiTiet = hop.find((h) => h.v.length === 1 && metaVung.length === 1 && metaVung[0] === 'hcm' && ['binh_duong', 'ba_ria_vung_tau'].includes(h.v[0]));
     return { chu: chiTiet ? cat(chiTiet.c.chu, 160) : sach(meta.noi_lam), vung: chiTiet ? chiTiet.v : metaVung, goc: (chiTiet ?? hop[0])?.c.goc ?? null };
   }
-  if (hop.length) return { chu: cat(hop[0].c.chu.replace(/^[^:]{3,30}:\s*/, ''), 160), vung: [...new Set(hop.flatMap((h) => h.v))], goc: hop[0].c.goc };
+  if (hop.length) return { chu: gonNoi(hop[0].c.chu.replace(/^[^:]{3,30}:\s*/, '')), vung: [...new Set(hop.flatMap((h) => h.v))], goc: hop[0].c.goc };
   if (meta.noi_lam && sach(meta.noi_lam)) return { chu: sach(meta.noi_lam), vung: [], goc: null };
   const dau = [...(meta.tieu_de ? [{ chu: meta.tieu_de, goc: null, muc: 'dau' }] : []), ...cau.filter((c, i) => i < 12 || (c.muc !== 'cong_ty' && c.muc !== 'quyen_loi'))];
   for (const c of dau) {
     if (/tru so|head office/.test(c.gap ?? '')) continue;
     const v = timVung(c.chu);
-    if (v.length && v.length <= 3) return { chu: cat(c.chu, 160), vung: v, goc: c.goc };
+    if (v.length && v.length <= 3) return { chu: gonNoi(c.chu), vung: v, goc: c.goc };
   }
   return { chu: null, vung: [], goc: null };
 }
 
 // ---------- Yêu cầu ----------
-const COT = /uu tien|loi the|diem cong|la mot diem cong|\bplus\b|preferred|preferabl|preferen|advantage|nice to have|good to have|khong bat buoc|not (?:required|mandatory|compulsory)|bonus|is an asset|desirable|cang tot|se duoc (?:uu tien|danh gia)/g;
-const COT_TRUOC = /^(?:uu tien|preferred|preferabl|preferen|nice to have|good to have|bonus|khong bat buoc|desirable|diem cong|loi the)/;
+// Chữ báo "có thì tốt" đứng TRƯỚC kỹ năng: tính từ đó tới hết vế
+const COT_TRUOC = /uu tien|preferred|preferabl[ey]|preference|nice[ -]to[ -]haves?|good[ -]to[ -]have|bonus(?: points?)?(?: if| for| skills?|\s?:)|extra credit(?: if| for)|(?:brownie |extra )points (?:if|for)|khong bat buoc|not (?:required|mandatory|compulsory)|desirable|desired|optional|diem cong|cong diem|loi the|ideally|even better if|(?:tot|hay|tuyet) (?:hon|nhat) (?:neu|la)/g;
+// ... hoặc đứng SAU: tính ngược về đầu vế
+const COT_SAU = /loi the|preferabl[ey]|preference|(?:cong|\+) (?:them )?(?:\d )?diem|diem (?:cong|\+)|\bplus\b|preferred|advantage|nice to have|good to have|khong bat buoc|not (?:strictly )?(?:required|mandatory|compulsory|essential|a must)|(?:a|big|huge|real|great|nice|definite) bonus|is an? (?:\w+ )?asset|desirable|optional|(?:cang|thi|se|la|qua|rat) (?:cang |rat |qua |that )?(?:tot|tuyet|hay|ngon|xin|ngon lanh)\b|duoc uu tien|(?:co ich|huu ich|loi hon|thich hon|co loi)\b|se duoc danh gia|(?:would|will|'d) be (?:a |an |very |really |so |even )*(?:great|nice|helpful|good|useful|ideal|awesome|lovely|better|appreciated|welcome|beneficial|fantastic|cool)|(?:is|are) (?:highly |much |also |more than )?(?:welcome|appreciated|helpful|beneficial)|even better|(?:khong|chua) (?:co|biet|dung|thao|ranh|gioi)?[a-z ]{0,14}(?:cung|van) (?:duoc|khong sao|ok|oke|okay|on|nhan)|khong sao|no worries|don't worry if/g;
 const BO_QUA = /khong (?:can|yeu cau|doi hoi)|(?:no|without) (?:prior )?(?:experience|knowledge)|se duoc (?:dao tao|huong dan)|duoc (?:dao tao|huong dan|hoc)|will be trained|training (?:will be )?provided/;
-const DOI = /yeu cau|thanh thao|su dung (?:tot|thanh thao|duoc|co ban)|co kha nang|kha nang|ky nang|biet |hieu biet|co kien thuc|proficien|knowledge|skills?\b|ability|able to|familiar|experience|required|must|fluent|good (?:at|command|in)|strong|giao tiep|tot nghiep|sinh vien|excellent|competent|can than|bat buoc|can (?:ban|nguoi|co|biet)\b/;
+const DOI = /yeu cau|thanh thao|su dung (?:tot|thanh thao|duoc|co ban)|co kha nang|kha nang|ky nang|biet |hieu biet|co kien thuc|proficien|knowledge|skills?\b|ability|able to|familiar|experience|required|must|fluent|good (?:at|command|in)|strong|giao tiep|tot nghiep|sinh vien|excellent|competent|can than|bat buoc|can (?:ban|nguoi|co|biet)\b|should (?:know|have|be)|chi can|la du\b|you(?:'ll)? (?:know|need|have)|comfortable (?:with|using)/;
 const CHUYEN_NGANH = /nganh|major|degree|student|bachelor|sinh vien|tot nghiep|graduate|field of|studying|undergraduate|specializ|faculty|khoa /;
 const NHAN_THONG_TIN = /^(?:dia diem|noi lam|thoi gian|luong|muc luong|so luong|hinh thuc|han nop|han chot|deadline|location|salary|working (?:time|hours?)|email|lien he|website|cap bac|nganh nghe|gioi tinh|do tuoi|loai hinh|job type|level|quantity|department|phong ban|report(?:s|ing)? to|duration|ngay dang|kinh nghiem|so nam kinh nghiem|years? of experience|tu khoa|gio lam)\b[^:]{0,30}:/;
 const DIEU_KIEN = /sinh vien|student|tot nghiep|graduat|nganh|major|degree|bachelor|gpa|ngay\/tuan|days?\/? ?(?:per|a)? ?week|thang|months?|full[ -]?time|toan thoi gian|part[ -]?time|do tuoi|gioi tinh|nam \/ nu|cam ket|commit|internship|thuc tap|available|enrolled|cong dan|citizen|chuyen can|di lam|tuoi/;
 const VE = /[,;()]|\bva\b|\band\b|\bbut\b|\bnhung\b/g;
 const DONG_TU = /(?:biet|co kinh nghiem|kinh nghiem|co kien thuc|kien thuc|co the|co chung chi|su dung|thanh thao|hieu biet|hieu|co ky nang|knowledge|experience|familiar\w*|proficien\w*|understanding|good|fluen\w*|ability|exposure|skills?|certificat\w*|having)\b/g;
 
+const HET_VE = /[;.]\s|\bnhung\b|\bbut\b|\bbat buoc\b|(?<!not )\b(?:must|required)\b/;
+const DAU_NEU = /(?:^|[\s,;(])(?:neu|if|ai|ban nao|bn nao|ung vien nao|anyone|those who|candidates? (?:with|who))\s/g;
+
 /** Những đoạn trong câu chỉ là "có thì tốt". Trả về [[tu, den]]. */
 function vungCot(g) {
   const ra = [];
-  for (const m of g.matchAll(COT)) {
-    if (COT_TRUOC.test(m[0]) && !/^\s*(?:$|[.)\]])/.test(g.slice(m.index + m[0].length)) && !/(?:la |a |an |highly |strongly |is |are |se duoc )$/.test(g.slice(Math.max(0, m.index - 9), m.index))) {
-      ra.push([m.index, g.length]);
+  for (const m of g.matchAll(COT_TRUOC)) {
+    const tu = m.index;
+    const sau = tu + m[0].length;
+    // Đứng cuối vế, hoặc sau "là", "is": đó là kiểu đứng sau, xét ở dưới
+    if (/^\s*(?:$|[.,;)\]!])/.test(g.slice(sau)) || /(?:la|a|an|highly|strongly|is|are|se duoc|duoc|la mot|but|nhung|,) $/.test(g.slice(Math.max(0, tu - 9), tu)) && !/^(?:uu tien|nice|good|bonus|ideally|preferabl|even|extra|brownie)/.test(m[0])) continue;
+    if (/(?:duoc|se duoc|is|are) $/.test(g.slice(Math.max(0, tu - 8), tu))) continue;
+    if (/^khong bat buoc|^not /.test(m[0]) && !/^[^,;]{0,25}(?:nhung|but|:|co|biet)/.test(g.slice(sau))) continue;
+    const het = g.slice(sau).search(HET_VE);
+    ra.push([tu, het < 0 || /^(?:khong bat buoc|not )/.test(m[0]) ? g.length : sau + het]);
+  }
+  for (const m of g.matchAll(COT_SAU)) {
+    let het = m.index;
+    // "It would be helpful if you speak Japanese": điều được khen nằm phía sau
+    const nua = /^,?\s(?:if|neu|khi|to have|to know)\s/.exec(g.slice(het + m[0].length));
+    if (nua && !/\p{L}{3}.*,/u.test(g.slice(0, het))) {
+      ra.push([het, g.length]);
       continue;
     }
-    // "..., biết SAP là lợi thế": lùi về động từ gần nhất đứng sau dấu phẩy hoặc đầu câu
-    const truoc = g.slice(0, m.index);
+    if (ra.some(([a, b]) => het >= a && het < b)) continue;
+    // "SAP (có thì tốt)": trong ngoặc chỉ có lời khen, phần được khen nằm trước ngoặc
+    const mo = g.lastIndexOf('(', het);
+    const trongNgoac = mo >= 0 && !g.slice(mo, het).includes(')');
+    if (trongNgoac && /^\((?:co|la|neu co|is|a|an|not|\s)*$/.test(g.slice(mo, het))) het = mo;
+    const truoc = g.slice(0, het);
     let bat = -1;
-    for (const d of truoc.matchAll(DONG_TU)) if (/(?:^|[,;(.]|\bva|\band|\bbut|\bnhung)\s*(?:co |a |an |basic |any |prior |previous )?$/.test(truoc.slice(0, d.index))) bat = d.index;
-    if (bat < 0) {
-      const mo = truoc.lastIndexOf('(');
-      bat = Math.max(0, truoc.lastIndexOf(';'), truoc.lastIndexOf('. '), mo >= 0 && !truoc.includes(')', mo) ? mo : 0);
-    }
+    for (const d of truoc.matchAll(DAU_NEU)) bat = d.index;
+    if (bat < 0) for (const d of truoc.matchAll(DONG_TU)) if (/(?:^|[,;(.]|\bva|\band|\bbut|\bnhung)\s*(?:co |a |an |basic |any |some |prior |previous |them )*$/.test(truoc.slice(0, d.index))) bat = d.index;
+    if (bat < 0) bat = Math.max(0, truoc.lastIndexOf(';'), truoc.lastIndexOf('. '), truoc.lastIndexOf(' nhung '), truoc.lastIndexOf(' but '), trongNgoac && het > mo ? mo : 0);
+    // "Python thì tuỳ, biết thì tốt": vế có lời khen không nêu tên gì, điều được khen nằm ở vế trước
+    if (bat > 0 && /^[\s,;(]*(?:(?:neu|if|ai|co|biet|dung duoc|lam duoc|you do|thi|la|cung)\s*)*$/.test(g.slice(bat, het))) bat = Math.max(0, truoc.lastIndexOf('. ', bat - 1), truoc.lastIndexOf(';', bat - 1), truoc.lastIndexOf(',', bat - 3));
+    // "Yêu cầu tiếng Anh, tiếng Nhật là lợi thế": trước dấu phẩy đã là đòi hỏi. "Biết SAP, Oracle là lợi thế" thì cả hai là lợi thế.
+    const phay = truoc.lastIndexOf(',');
+    if (phay > bat && (het === mo || /yeu cau|\bcan\b|\bmust\b|\bneed|required|thanh thao|bat buoc|la du\b|should/.test(truoc.slice(bat, phay)))) bat = phay;
+    if (/khong sao|cung|van |no worries/.test(m[0])) bat = Math.max(bat, truoc.lastIndexOf(','));
     ra.push([bat, m.index + m[0].length]);
   }
   return ra;
@@ -522,14 +539,18 @@ function docYeuCau(cau) {
     if (c.tieuDe || c.gap.length < 3) continue;
     const g = c.gap;
     const trongMuc = c.muc === 'yeu_cau' || c.muc === 'co_thi_tot';
+    const cot = vungCot(g);
+    let chiCot = false; // câu ngoài mục Yêu cầu: chỉ lấy phần nói rõ là "có thì tốt"
     if (!trongMuc) {
       if (c.muc === 'quyen_loi' || c.muc === 'cong_ty' || c.muc === 'cach_nop') continue;
+      if (cot.length) chiCot = coMuc || !DOI.test(g);
+      else {
       if (coMuc ? !/yeu cau (?:ung vien|phai|biet|thanh)|bat buoc|(?:is|are) (?:required|a must)|must have/.test(g) : !DOI.test(g)) continue;
       if (coMuc && c.muc === 'dau') continue;
+      }
     }
-    if (NHAN_THONG_TIN.test(g)) continue;
+    if (NHAN_THONG_TIN.test(g) || /^(?:han|thoi han|ngay cuoi)\s(?:nop|nhan|chot|cuoi|ung tuyen|dang ky)|^(?:deadline|cach (?:nop|ung tuyen)|(?:nop|gui) (?:cv|ho so)|how to apply|apply (?:by|before|via|now))/.test(g)) continue;
     const kn = timTrongCau(c.chu, g);
-    const cot = vungCot(g);
     const bo = BO_QUA.exec(g);
     const nganh = CHUYEN_NGANH.test(g);
     const giu = [];
@@ -543,6 +564,7 @@ function docYeuCau(cau) {
         if (!/[,;.]/.test(giua) || /^khong/.test(bo[0]) === false) continue;
       }
       const tot = c.muc === 'co_thi_tot' ? !/bat buoc|must|required/.test(g) : cot.some(([a, b]) => k.tu >= a && k.tu < b);
+      if (chiCot && !tot) continue;
       giu.push({ ...k, tot });
     }
     // "MS Office (Excel, PowerPoint)": đã nêu tên từng thứ thì không đếm thêm mục chung
@@ -564,7 +586,7 @@ function docYeuCau(cau) {
     const laDk = DIEU_KIEN.test(g);
     const conLai = laDk && (nganh || !giu.length);
     if (trongMuc && (conLai || !giu.length) && g.length >= 12 && c.chu.length <= 600 && !/@|https?:/.test(g)) {
-      cauRieng.push({ chu: cat(c.chu, 200), loai: c.muc === 'co_thi_tot' || (cot.length && cot[0][0] < 5) || /(?:loi the|a plus|preferred|advantage|diem cong)\W*$/.test(g) ? 'co_thi_tot' : 'bat_buoc', ky_nang: null, nhom: laDk ? 'dieu_kien' : 'mem', goc: c.goc, thu: theoKn.size + cauRieng.length });
+      cauRieng.push({ chu: cat(c.chu, 200), loai: c.muc === 'co_thi_tot' || (cot.length && cot[0][0] < 5) ? 'co_thi_tot' : 'bat_buoc', ky_nang: null, nhom: laDk ? 'dieu_kien' : 'mem', goc: c.goc, thu: theoKn.size + cauRieng.length });
     }
   }
   // Bỏ nhóm "một trong" chỉ còn một thành viên
@@ -631,6 +653,7 @@ export function docTin(chu, meta = {}, homNay) {
   const noi = docNoiLam(cau, sachMeta);
   p.noi_lam = { chu: noi.chu, vung: noi.vung };
   p.goc.noi_lam = noi.goc;
+  if (noi.lech) p.canh_bao.push(`Nơi làm chưa khớp: ${noi.chu}. Bạn xem lại tin gốc.`);
 
   const han = docHan(cau, neo, p.canh_bao);
   p.han_nop = { ngay: han.ngay, kieu: han.kieu, chu: han.chu };
@@ -663,6 +686,7 @@ export function apGoiY(p, goiY, homNay) {
   if (!goiY || typeof goiY !== 'object') return p;
   const { han_nop: han, so_thang, ngay_tuan, toan_thoi_gian, bat_dau, tro_cap, email, link_nop, la_thuc_tap } = goiY;
   if (ngayHopLe(han)) {
+    p.canh_bao = p.canh_bao.filter((c) => !/^Tin (?:có nhắc ngày|nói hạn là)/.test(c));
     if (p.han_nop.ngay && p.han_nop.ngay !== han) p.canh_bao.push(`Trang tuyển dụng ghi hạn ${hienNgay(han)} nhưng trong tin ghi ${p.han_nop.chu}. Xem lại tin gốc.`);
     // Trong tin ghi sớm hơn và chưa qua thì theo ngày sớm hơn, để không lỡ.
     if (p.han_nop.ngay === han) p.han_nop.kieu = 'ro';

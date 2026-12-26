@@ -1,12 +1,12 @@
 import { h, thay, bt } from '../dom.js';
 import { lay, gui, sua, xoa, dat, kho, datCaiDat, hoiChuoi } from '../goi.js';
-import { luc } from '../ngay.js';
+import { hien, luc } from '../ngay.js';
 import { kiemGoiLuu, maDauTrang } from '../chu.js';
 import { VUNG, nut, chuNut, thaXuong, bao, ban, baoLoi, tai, trong, loiKhung, hop, hoi, o, nhap, gom, hoiGom, ngheGom, capNhatSo } from '../khung.js';
 
 const TT = { ok: 'Chạy tốt', loi: 'Lần trước lỗi', bi_chan: 'Bị chặn, đã dừng', nghi_hong: 'Nghi hỏng', chua_chay: 'Chưa chạy' };
 const NHIP = [[180, '3 giờ'], [360, '6 giờ'], [720, '12 giờ'], [1440, 'mỗi ngày'], [4320, '3 ngày']];
-const ANH_TOI_DA = 8 * 1024 * 1024;
+const ANH_TOI_DA = 5 * 1024 * 1024;
 
 export function mo({ vo, duong, signal }) {
   let ng = null;
@@ -44,10 +44,16 @@ export function mo({ vo, duong, signal }) {
     if (vuaXong) {
       taiNguon();
       taiAn();
-      const moi = m?.luot?.[0];
-      bao('Gom xong.', { nut: [['Sang Duyệt', () => (location.hash = '#/duyet')]], lau: moi ? 10000 : 5000 });
+      // Bấm Thử cũng làm trạng thái "đang chạy" bật lên rồi tắt, nhưng không sinh lượt gom nào.
+      const lan = (m?.luot ?? []).filter((l) => l.ket_thuc > (mocNghi ?? mocMo));
+      const moi = lan.reduce((s, l) => s + (l.moi ?? 0), 0);
+      const cau = !mocNghi ? 'Gom xong.' : moi ? `Gom xong, có ${moi} tin mới.` : 'Gom xong, chưa có tin nào mới.';
+      if (lan.length) bao(cau, { nut: moi || !mocNghi ? [['Sang Duyệt', () => (location.hash = '#/duyet')]] : [], lau: 10000 });
     }
+    if (m && !m.dang_chay) mocNghi = new Date().toISOString();
   }
+  const mocMo = new Date().toISOString();
+  let mocNghi = null; // lần gần nhất thấy app không gom gì; null là vào màn khi đang gom dở
   let chuKyLuot = '';
   function veLuot(m) {
     const ds = m?.luot ?? [];
@@ -80,11 +86,11 @@ export function mo({ vo, duong, signal }) {
     const canChrome = loaiCua(n)?.can_chrome;
     const hong = Boolean(n.bat) && ['bi_chan', 'nghi_hong', 'loi'].includes(n.trang_thai);
     const chayMot = (e) => ban(e.currentTarget, null, async () => { await gui('/api/gom/chay', { nguon_id: n.id }); await hoiGom(); });
-    const moChrome = (e) => ban(e.currentTarget, 'Đang mở…', async () => { await gui(`/api/nguon/${n.id}/mo-chrome`); bao('Đã mở Chrome. Qua trang kiểm tra hoặc đăng nhập xong thì đóng cửa sổ đó, rồi bấm Gom lại nguồn này.', { lau: 15000 }); });
+    const moChrome = (e) => ban(e.currentTarget, 'Đang mở…', async () => { const r = await gui(`/api/nguon/${n.id}/mo-chrome`); bao(r.thong_bao ?? 'Đã mở Chrome.', { lau: 15000 }); });
     const CACH = {
-      bi_chan: canChrome ? 'Mở Chrome, tự qua trang kiểm tra hoặc đăng nhập, rồi cho gom lại. App không tự vượt giúp.' : 'Trang này đang không cho đọc tự động. Để một hai ngày rồi thử lại, hoặc dán tay tin từ trang này.',
+      bi_chan: n.loai === 'hop_thu' ? 'Bấm Sửa để dán lại mật khẩu ứng dụng.' : canChrome ? 'App không tự vượt giúp.' : 'Để một hai ngày rồi thử lại, hoặc dán tay tin từ trang này.',
       nghi_hong: 'Trang có thể vừa đổi giao diện, hoặc từ khoá không ra tin nào. Bấm Thử để xem app đọc được gì.',
-      loi: 'Có thể do mạng. Bấm Gom lại nguồn này.',
+      loi: 'Thử lại một lần. Vẫn lỗi thì bấm Sửa, xem lại phần đã điền.',
     };
     return h('li', { class: `nguon ${n.bat ? n.trang_thai : 'tat'}` },
       h('div', { class: 'nguon-dong' },
@@ -104,7 +110,7 @@ export function mo({ vo, duong, signal }) {
         thaXuong(h('button', { type: 'button', class: 'nut bieu', 'aria-label': `Việc khác với ${n.ten}` }, bt('ba_cham')), () => [
           ['tim', 'Thử, không lưu', () => hopThu(n)],
           ['gui', 'Gom nguồn này', () => gui('/api/gom/chay', { nguon_id: n.id }).then(hoiGom).catch(baoLoi)],
-          canChrome && ['mo', 'Mở Chrome', () => gui(`/api/nguon/${n.id}/mo-chrome`).then(() => bao('Đã mở Chrome.')).catch(baoLoi)],
+          canChrome && ['mo', 'Mở Chrome', () => gui(`/api/nguon/${n.id}/mo-chrome`).then((r) => bao(r.thong_bao ?? 'Đã mở Chrome.', { lau: 15000 })).catch(baoLoi)],
           ['chinh', 'Sửa', () => hopNguon(n)],
           ['dong', 'Xoá nguồn', async () => {
             if (await hoi(`Xoá nguồn ${n.ten}?`, 'Tin đã gom từ nguồn này vẫn còn. Muốn tạm nghỉ thì chỉ cần tắt.', 'Xoá nguồn')) xoa(`/api/nguon/${n.id}`).then(taiNguon).catch(baoLoi);
@@ -113,6 +119,7 @@ export function mo({ vo, duong, signal }) {
       hong && h('div', { class: 'nguon-hong' }, h('p', {}, n.ly_do && h('strong', {}, n.ly_do), ' ', CACH[n.trang_thai]), h('div', { class: 'cum' },
         n.trang_thai === 'bi_chan' && canChrome && nut('Mở Chrome', moChrome, { bieu: 'mo' }),
         n.trang_thai === 'nghi_hong' && nut('Thử', () => hopThu(n), { bieu: 'tim' }),
+        (n.trang_thai === 'loi' || n.loai === 'hop_thu') && nut('Sửa', () => hopNguon(n), { bieu: 'chinh' }),
         nut('Gom lại nguồn này', chayMot))));
   }
   function hopThu(n) {
@@ -120,7 +127,7 @@ export function mo({ vo, duong, signal }) {
     hop(`Thử ${n.ten}`, than);
     gui(`/api/nguon/${n.id}/thu`).then((r) => thay(than,
       r.loi && h('p', { role: 'alert' }, h('strong', {}, r.loi)),
-      r.tin?.length ? [h('p', {}, `Đọc được ${r.tin.length} tin đầu tiên, chưa lưu gì:`), h('ul', { class: 'thu-ds' }, r.tin.map((t) => h('li', {}, h('strong', {}, t.tieu_de), h('span', { class: 'nho' }, [t.cong_ty, t.noi_lam].filter(Boolean).join(' · ')), t.link && h('a', { href: t.link }, 'Mở tin'))))] : !r.loi && h('p', {}, 'Nguồn trả lời bình thường nhưng không có tin nào khớp từ khoá.')))
+      r.tin?.length ? [h('p', {}, `Đọc được ${r.tin.length} tin đầu tiên, chưa lưu gì:`), h('ul', { class: 'thu-ds' }, r.tin.map((t) => h('li', {}, h('strong', {}, t.tieu_de), h('span', { class: 'nho' }, [t.cong_ty, t.noi_lam, t.han_nop && `hạn ${hien(t.han_nop)}`].filter(Boolean).join(' · ')), t.link && h('a', { href: t.link }, 'Mở tin'))))] : !r.loi && h('p', {}, 'Nguồn trả lời bình thường nhưng không có tin nào khớp từ khoá.')))
       .catch((e) => thay(than, h('p', { role: 'alert' }, e.message)));
   }
   function hopNguon(n) {
@@ -146,9 +153,9 @@ export function mo({ vo, duong, signal }) {
             return h('label', { class: 'tick' }, el, h('span', {}, t.ten, t.goi_y && h('span', { class: 'nho khoi' }, t.goi_y)));
           }
           if (t.kieu === 'chon') el = h('select', { class: 'nhap' }, (t.lua_chon ?? []).map((x) => h('option', { value: x.gia_tri, selected: x.gia_tri === v }, x.ten)));
-          else el = nhap({ value: Array.isArray(v) ? v.join('\n') : v ?? '', placeholder: t.kieu === 'mat_khau' ? '' : t.goi_y ?? '', ...(t.kieu === 'doan' ? { rows: 4 } : { type: t.kieu === 'mat_khau' ? 'password' : 'text', inputmode: { so: 'numeric', link: 'url' }[t.kieu] }) });
+          else el = nhap({ value: Array.isArray(v) ? v.join('\n') : v ?? '', 'aria-required': t.bat_buoc && 'true', ...(t.kieu === 'doan' ? { rows: 4 } : { type: t.kieu === 'mat_khau' ? 'password' : 'text', inputmode: { so: 'numeric', link: 'url' }[t.kieu] }) });
           f.truong[t.khoa] = { t, el, lay: () => { const s = el.value.trim(); return t.kieu === 'so' ? (s === '' ? null : Number(s)) : s; } };
-          return o(t.bat_buoc ? t.ten : `${t.ten} (không bắt buộc)`, el, t.kieu === 'mat_khau' ? 'Lưu riêng trên máy này, không hiện lại, không nằm trong bản sao lưu.' : null);
+          return o(t.bat_buoc ? t.ten : `${t.ten} (không bắt buộc)`, el, [t.goi_y, t.kieu === 'mat_khau' && `Lưu riêng trên máy này, không hiện lại, không nằm trong bản sao lưu.${kho.bi_mat?.mail_mat_khau ? ' Đã có mật khẩu, để trống thì giữ nguyên.' : ''}`].filter(Boolean).join(' ') || null);
         }));
     }
     chon.addEventListener('change', () => { loai = ng.loai.find((l) => l.loai === chon.value) ?? null; veTruong(); });
@@ -160,15 +167,21 @@ export function mo({ vo, duong, signal }) {
       let matKhau = null;
       for (const [k, { t, el, lay: l }] of Object.entries(f.truong)) {
         const v = l();
+        const thieu = t.bat_buoc && (v === '' || v === null) && !(t.kieu === 'mat_khau' && kho.bi_mat?.mail_mat_khau);
+        if (thieu) {
+          el?.setAttribute('aria-invalid', 'true');
+          el?.focus();
+          return bao(`Chưa điền: ${t.ten}.`, { loi: true });
+        }
         if (t.kieu === 'mat_khau') { matKhau = v || null; continue; }
-        if (t.bat_buoc && (v === '' || v === null)) return el?.focus();
         if (t.kieu === 'so' && Number.isNaN(v)) return el.focus();
         if (v !== '' && v !== null) cau_hinh[k] = v;
       }
       ban(e.currentTarget, 'Đang lưu…', async () => {
-        if (matKhau) await dat('/api/bi-mat', { ten: 'mail_mat_khau', gia_tri: matKhau });
         const than1 = { ten: f.ten.value.trim() || loai.ten, cau_hinh, nhip_phut: Number(f.nhip.value) };
         const r = await (n ? sua(`/api/nguon/${n.id}`, than1) : gui('/api/nguon', { ...than1, loai: loai.loai }));
+        // Nguồn được nhận rồi mới cất mật khẩu, để điền sai thì không có mật khẩu nào nằm lại trên máy.
+        if (matKhau) kho.bi_mat = (await dat('/api/bi-mat', { ten: 'mail_mat_khau', gia_tri: matKhau })).bi_mat;
         dong();
         await taiNguon();
         const moi = ng.nguon.find((x) => x.id === (n?.id ?? r?.id ?? r?.nguon?.id));
@@ -187,7 +200,15 @@ export function mo({ vo, duong, signal }) {
     let tieuDe = '';
     async function docAnh(tep) {
       if (!/^image\/(png|jpeg|webp)$/.test(tep.type)) return bao('Chỉ đọc được ảnh PNG, JPG, WebP.');
-      if (tep.size > ANH_TOI_DA) return bao('Ảnh lớn hơn 8 MB. Cắt bớt rồi thử lại.');
+      if (tep.size > ANH_TOI_DA) return bao('Ảnh lớn hơn 5 MB. Cắt bớt rồi thử lại.');
+      // Đang để "Không dùng AI" mà ảnh thì chỉ AI đọc được: phải hỏi trước khi có thứ gì rời máy.
+      let dong_y = false;
+      if (kho.cai_dat.ai_doc_tin === 'luat') {
+        const s = await lay('/api/ai').catch(() => null);
+        const ai = s?.gemini?.co ? 'Gemini' : s?.claude?.co ? 'Claude' : null;
+        dong_y = Boolean(ai) && await hoi('Nhờ AI đọc chữ trong ảnh?', `Bạn đang để “Không dùng AI”, mà máy không tự đọc được chữ trong ảnh. Đồng ý thì app gửi đúng một ảnh này cho ${ai}.`, `Gửi cho ${ai}`);
+        if (ai && !dong_y) return;
+      }
       const url = URL.createObjectURL(tep);
       thay(tb, h('div', { class: 'anh-dang' }, h('img', { src: url, alt: 'Ảnh vừa dán' }), h('p', {}, 'Đang đọc chữ trong ảnh…')));
       try {
@@ -197,7 +218,7 @@ export function mo({ vo, duong, signal }) {
           r.onerror = () => hong(new Error('Không mở được ảnh này.'));
           r.readAsDataURL(tep);
         });
-        const kq = await gui('/api/tin/anh', { base64, kieu: tep.type });
+        const kq = await gui('/api/tin/anh', { base64, kieu: tep.type, ...(dong_y && { dong_y }) });
         chu.value = [chu.value.trim(), kq.chu].filter(Boolean).join('\n\n');
         thay(tb, h('div', { class: 'anh-dang' }, h('img', { src: url, alt: 'Ảnh vừa dán' }), h('p', {}, h('strong', {}, 'Đọc xong. '), 'So lại hạn nộp và email với ảnh trước khi lưu.')));
         chu.focus();

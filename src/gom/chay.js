@@ -1,7 +1,7 @@
 // Chạy các nguồn: mỗi lúc một lượt, từng nguồn một, ghi lại kết quả. Không giữ khoá nào trên đĩa,
 // nên tắt máy giữa chừng thì lần mở sau chỉ khép lại lượt dở rồi chạy tiếp như thường.
 import { Loi, khongThay } from '../loi/loi.js';
-import { cat } from '../loi/chu.js';
+import { cat, sach } from '../loi/chu.js';
 import { NGUON as TAT_CA } from './nguon/index.js';
 import { taoChrome, taoDiChrome } from './chrome.js';
 import { BiChan, DaDung, DuTrang, LoiTrang, ngu as nguThat, taoNguoiDi } from './nguoi-di.js';
@@ -51,7 +51,7 @@ export function moGom(app, { NGUON = TAT_CA, taoDi = taoNguoiDi, chrome = taoChr
     if (!nho.has(r.id)) nho.set(r.id, new Set());
     const tuyDi = { ten: loai.ten, hieu, ngu };
     const ctx = {
-      cau_hinh: docCauHinh(r.cau_hinh),
+      cau_hinh: null,
       di: loai.can_chrome ? taoDiChr({ ...tuyDi, chrome }) : taoDi(tuyDi),
       coLink: thu ? () => false : (link) => app.doc.coLink(link),
       thay: (n) => (dang.thay = dem.thay += n),
@@ -67,8 +67,10 @@ export function moGom(app, { NGUON = TAT_CA, taoDi = taoNguoiDi, chrome = taoChr
       noiThu,
     };
     let loi = null;
-    let sach = true;
+    let suongSe = true;
     try {
+      // kiểm lại mỗi lượt: cấu hình có thể đến từ tệp sao lưu chứ không qua ô điền
+      ctx.cau_hinh = donCauHinh(loai, docCauHinh(r.cau_hinh));
       let n = 0;
       for await (const tin of loai.lay(ctx)) {
         await nhan(tin);
@@ -76,10 +78,10 @@ export function moGom(app, { NGUON = TAT_CA, taoDi = taoNguoiDi, chrome = taoChr
       }
     } catch (e) {
       if (!(e instanceof DuTrang)) loi = e;
-      sach = !(e instanceof BiChan);
+      suongSe = !(e instanceof BiChan);
     }
     // bị chặn thì để cửa sổ Chrome mở cho người dùng tự xử lý
-    if (loai.can_chrome && sach) await chrome.dong();
+    if (loai.can_chrome && suongSe) await chrome.dong();
     if (loi && !(loi instanceof BiChan || loi instanceof LoiTrang || loi instanceof DaDung || loi instanceof Loi)) {
       app.log('gom', r.loai, loi?.stack ?? loi);
       loi = new LoiTrang('App đọc trang này bị lỗi. Chi tiết nằm trong data/nhat-ky.log.');
@@ -93,6 +95,9 @@ export function moGom(app, { NGUON = TAT_CA, taoDi = taoNguoiDi, chrome = taoChr
     dang = { nguon_id: r.id, nguon: r.ten, buoc: 'Đang bắt đầu', thay: 0, moi: 0 };
     const dem = { moi: 0, trung: 0, an: 0 };
     let aiHong = false;
+    const { signal } = huy;
+    const khiDung = new Promise((_, hong) => signal.addEventListener('abort', () => hong(new DaDung()), { once: true }));
+    khiDung.catch(() => {});
     const kq = await chayNguon(r, {
       toiDaTin: TOI_DA_TIN,
       async nhan({ tieu_de, cong_ty, noi_lam, chu_goc, link, dang_ngay, goi_y, tu_dan }) {
@@ -109,8 +114,10 @@ export function moGom(app, { NGUON = TAT_CA, taoDi = taoNguoiDi, chrome = taoChr
         if (luu.ket !== 'moi' || bang === 'luat' || aiHong) return;
         dang.buoc = 'Đang nhờ AI đọc tin';
         try {
-          await app.doc.docLai(luu.id, bang);
+          // bấm Dừng thì không bắt đợi AI trả lời xong
+          await Promise.race([app.doc.docLai(luu.id, bang), khiDung]);
         } catch (e) {
+          if (e instanceof DaDung) return;
           // tin vẫn còn bản đọc bằng luật. Hết lượt hay chưa đăng nhập thì các tin sau cũng vậy, khỏi hỏi nữa
           app.log('AI đọc tin lỗi', e?.ma ?? '', e?.message);
           if (e?.ma !== 'ai_sai_khuon') aiHong = true;
@@ -215,11 +222,29 @@ export function moGom(app, { NGUON = TAT_CA, taoDi = taoNguoiDi, chrome = taoChr
     async dong() {
       clearInterval(hen);
       huy?.abort();
+      app.ai?.dong?.();
       await Promise.race([viecDangChay, nguThat(2500)]);
       await Promise.race([chrome.dong(), nguThat(1000)]);
     },
   };
   return gom;
+}
+
+/** Dọn cấu hình theo các trường loại đó khai báo. Mật khẩu không bao giờ nằm trong cấu hình. */
+export function donCauHinh(loai, vao) {
+  if (vao !== undefined && (typeof vao !== 'object' || vao === null || Array.isArray(vao))) throw new Loi('sai', 'Phần điền của nguồn bị hỏng. Tải lại trang rồi thử lại.');
+  const c = {};
+  for (const t of loai.truong) {
+    if (t.kieu === 'mat_khau') continue;
+    const v = vao?.[t.khoa];
+    if (t.kieu === 'co') c[t.khoa] = v === true;
+    else {
+      const chu = cat(sach(v ?? ''), 4000);
+      if (chu) c[t.khoa] = chu;
+      else if (t.bat_buoc) throw new Loi('thieu', `Chưa điền: ${t.ten}.`);
+    }
+  }
+  return loai.kiem ? loai.kiem(c) : c;
 }
 
 export function docCauHinh(s) {

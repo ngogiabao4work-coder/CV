@@ -20,8 +20,8 @@ const MAU = [
   [new RegExp(`\\b${TA}\\.?\\s{0,2}(\\d{1,2})(?:st|nd|rd|th)?(?!\\d)(?:,?\\s{0,2}(20\\d{2}))?(?!\\d)`, 'g'), (m) => [m[3] ? +m[3] : null, THANG_ANH[m[1].slice(0, 3)], +m[2]]],
   // 15/01 (không năm)
   [/(?<![\d/.,])(\d{1,2})\s?\/\s?(\d{1,2})(?![\d/]|\s?\/\s?\d|[.,]\d)/g, (m) => [null, +m[2], +m[1]]],
-  // ngày 15-01, ngày 15.01
-  [/(?<=ngay )(\d{1,2})\s?[-.]\s?(\d{1,2})(?![\d]|\s?[/.-]\s?\d)/g, (m) => [null, +m[2], +m[1]]],
+  // Thiếu năm, viết gạch hay chấm: chỉ nhận ngay sau chữ báo ngày ("trước 15-1", "ngày 15.01"), không phải khoảng số ("đến 2-3 tháng", "tới 6.5")
+  [/(?<=(?:ngay|truoc|den|toi|het|han|deadline|before|by|until)(?: ngay)?:? )(\d{1,2})\s?([-.])\s?(\d{1,2})(?!\d|\s?[/.-]\s?\d|\s?(?:trieu|tr\b|thang|ngay|nam\b|gio|buoi|nguoi|ban\b|km|%|k\b|diem|ielts|months?|days?|years?|hours?|weeks?|tuan|people|vnd|usd|m\b))/g, (m) => (m[2] === '.' && /^[05]$/.test(m[3]) ? [null, 0, 0] : [null, +m[3], +m[1]])],
 ];
 
 const cuoiThang = (nam, thang) => new Date(Date.UTC(nam, thang, 0)).toISOString().slice(0, 10);
@@ -58,6 +58,11 @@ export function timNgay(g) {
     if (chiem(m.index, m.index + m[0].length)) continue;
     ra.push({ tu: m.index, den: m.index + m[0].trimEnd().length, nam: Boolean(m[2]), y: m[2] ? +m[2] : null, m: THANG_ANH[m[1].slice(0, 3)], d: null });
   }
+  // "15 tháng này", "ngày 5 tháng sau"
+  for (const m of g.matchAll(/(?<!\d)(\d{1,2})\s{0,2}thang\s(nay|sau|toi)(?![a-z])/g)) {
+    if (+m[1] < 1 || +m[1] > 31 || chiem(m.index, m.index + m[0].length)) continue;
+    ra.push({ tu: m.index, den: m.index + m[0].length, nam: false, y: null, m: null, d: +m[1], sau: m[2] === 'nay' ? 0 : 1 });
+  }
   return ra.sort((a, b) => a.tu - b.tu);
 }
 
@@ -71,6 +76,11 @@ export function chotNgay(x, { dangNgay = null, homNay }) {
   if (x.nam) return dung(x.y, x);
   const neo = dangNgay ?? homNay;
   const nam = +neo.slice(0, 4);
+  if (x.m === null) {
+    const t = +neo.slice(5, 7) + x.sau;
+    const n = iso(t > 12 ? nam + 1 : nam, t > 12 ? t - 12 : t, x.d);
+    return ngayHopLe(n) ? n : null;
+  }
   const thu = [nam, nam + 1].map((y) => dung(y, x)).filter(ngayHopLe);
   const lui = dangNgay ? 0 : 120;
   return thu.find((n) => cachNgay(neo, n) >= -lui) ?? thu.at(-1) ?? null;

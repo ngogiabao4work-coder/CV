@@ -23,7 +23,7 @@ function docDau(khoi) {
   const dau = {};
   for (const d of khoi.replace(/\r?\n[ \t]+/g, ' ').split(/\r?\n/)) {
     const i = d.indexOf(':');
-    if (i > 0) dau[d.slice(0, i).trim().toLowerCase()] ??= d.slice(i + 1).trim();
+    if (i > 0) dau[d.slice(0, i).trim().toLowerCase()] ??= d.slice(i + 1, i + 4000).trim();
   }
   return dau;
 }
@@ -32,7 +32,24 @@ const thamSo = (s, ten) => {
   return m?.[1] ?? m?.[2] ?? '';
 };
 
-export const diaChi = (s) => (/<([^<>\s]+@[^<>\s]+)>/.exec(s ?? '')?.[1] ?? /[^\s<>,;"]+@[^\s<>,;"]+/.exec(s ?? '')?.[0] ?? '').toLowerCase();
+/** Mọi địa chỉ trong một dòng From/To/Cc. Tên hiển thị và lời chú do người gửi tự đặt nên bỏ đi trước, kể cả khi giống một địa chỉ. */
+export const cacDiaChi = (s) =>
+  String(s ?? '')
+    .slice(0, 4000)
+    .replace(/"(?:[^"\\]|\\.)*"/g, ' ')
+    .replace(/\([^()]*\)/g, ' ')
+    .split(/[,;]/)
+    .flatMap((d) => {
+      const t = d.slice(0, 1000);
+      const ngoac = [...t.matchAll(/<([^<>\s]+@[^<>\s]+)>/g)].map((m) => m[1]);
+      return ngoac.length ? ngoac : (/[^\s<>:]+@[^\s<>]+/.exec(t) ?? []);
+    })
+    .map((d) => d.toLowerCase());
+/** Địa chỉ người gửi. Ghi từ hai địa chỉ khác nhau thì coi như không rõ ai gửi: ''. */
+export const diaChi = (s) => {
+  const ds = new Set(cacDiaChi(s));
+  return ds.size === 1 ? [...ds][0] : '';
+};
 
 /** tho: Buffer hoặc chuỗi latin1 của cả lá thư. */
 export function docThu(tho) {
@@ -59,5 +76,5 @@ export function docThu(tho) {
   };
   const dau = di(s, 0);
   // đọc địa chỉ trước khi giải mã, để tên hiển thị không giả được địa chỉ
-  return { tieu_de: giaiDau(dau.subject), tu: diaChi(dau.from), toi: diaChi(dau.to), chu, html };
+  return { tieu_de: giaiDau(dau.subject), tu: diaChi(dau.from), nhan: [dau.to, dau.cc, dau.bcc].flatMap(cacDiaChi), chu, html };
 }

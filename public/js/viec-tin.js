@@ -9,7 +9,7 @@ const dataList = (id, cac) => h('datalist', { id }, [...new Set(cac.filter(Boole
 
 /* ---------- Hạn nộp ---------- */
 export function hopHan(tin, xong) {
-  const goc = tin.phieu?.goc?.han_nop;
+  const goc = tin.phieu?.goc?.han_nop || (!tin.han_nop && tin.phieu?.han_nop?.chu);
   const ngay = oNgay({ gia: tin.han_nop, huong: 'toi', nhan: 'Hạn nộp' });
   const luu = async (han, dong) => {
     await sua(`/api/tin/${tin.id}`, { han_nop: han, han_xac_nhan: true });
@@ -143,7 +143,8 @@ export async function hopThu(tin, xong) {
       thay(oTrong, cac.length > 0 && [
         h('p', {}, h('strong', {}, `Còn ${cac.length} chỗ cần bạn điền`)),
         h('div', { class: 'luoi hai' }, cac.map((c) => {
-          const i = nhap({ 'data-cho': c, 'aria-label': c, placeholder: c.slice(1, -1) });
+          const dai = c.length > 32;
+          const i = nhap({ 'data-cho': c, 'aria-label': c, placeholder: dai ? '' : c.slice(1, -1) });
           const dien = () => {
             const v = i.value.trim();
             if (!v) return;
@@ -153,7 +154,7 @@ export async function hopThu(tin, xong) {
           };
           i.addEventListener('change', dien);
           i.addEventListener('keydown', (e) => e.key === 'Enter' && dien());
-          return i;
+          return dai ? h('label', { class: 'o ca-hang' }, h('span', {}, c.slice(1, -1)), i) : i;
         })),
         h('p', { class: 'nho' }, 'Điền một lần, app nhớ trên trình duyệt này cho thư sau.'),
       ]);

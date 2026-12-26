@@ -35,6 +35,8 @@ export const routes = (app) => [
     const s = await app.ai.sanSang();
     const bang = chon !== 'luat' ? chon : s.gemini?.co ? 'gemini' : s.claude?.co ? 'claude' : null;
     if (!bang) throw new Loi('chua_co_ai', 'Đọc chữ trong ảnh cần AI. Thêm khoá Gemini trong Cài đặt, hoặc gõ lại phần chữ.');
+    // Cài đặt đang là "không dùng AI": không tự gửi ảnh đi khi người dùng chưa đồng ý cho đúng lần này.
+    if (chon === 'luat' && body.dong_y !== true) throw new Loi('can_dong_y', `Đọc ảnh thì app phải gửi ảnh cho ${bang === 'gemini' ? 'Gemini' : 'Claude'}, mà bạn đang chọn không dùng AI. Đồng ý gửi ảnh này thì bấm lại, hoặc gõ phần chữ vào.`, 409);
     return { chu: await app.ai.docAnh({ bang, base64: body.base64, kieu: body.kieu }) };
   }],
   ['POST', '/api/tin/nhieu', ({ body }) => app.doc.suaNhieu(body.ids, body.trang_thai)],

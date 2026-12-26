@@ -91,6 +91,7 @@ export function ghepAi(ai, luat, chuGoc, { dangNgay = null, homNay }) {
         p.canh_bao.push(`Hai cách đọc ra hai hạn nộp: ${hienNgay(cu.ngay)} và ${hienNgay(o.ngay)}. Xem tin gốc rồi xác nhận ngày đúng.`);
         if ([cu.ngay, o.ngay].sort().find((n) => n >= homNay) === cu.ngay) return;
       }
+      p.canh_bao = p.canh_bao.filter((c) => !/^Tin (?:có nhắc ngày|nói hạn là)/.test(c)); // đã rõ là hạn nộp thì thôi nhắc
       p.han_nop = { ngay: o.ngay, kieu: x.nam || (cu.ngay === o.ngay && cu.kieu === 'ro') ? 'ro' : 'suy_nam', chu: hienNgay(o.ngay) };
       p.goc.han_nop = goc;
     } else if (o.toi_khi_du === true && !luat.han_nop.ngay) {

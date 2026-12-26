@@ -1,7 +1,7 @@
 import { hienNgay } from '../../loi/ngay.js';
 import { catGiua, htmlRaChu, motDong, ngayTu } from '../html.js';
 import { LoiTrang } from '../nguoi-di.js';
-import { dongThongTin, gopChu, moDan } from './chung.js';
+import { dongThongTin, gopChu, lanLuot, moDan } from './chung.js';
 
 // Trang tìm kiếm của VietnamWorks chạy bằng mã, nên app hỏi đúng chỗ mà trang đó hỏi.
 const TIM = 'https://ms.vietnamworks.com/job-search/v1.0/search';
@@ -41,13 +41,11 @@ export default {
   async *lay(ctx) {
     const hoi = ctx.y.chiThucTap ? [cauHoi('', [CAP_THUC_TAP]), cauHoi('', [HINH_THUC_THUC_TAP]), cauHoi('thực tập'), cauHoi('intern')] : ctx.y.tuKhoa.map((t) => cauHoi(t));
     if (ctx.cau_hinh.them_tu) hoi.unshift(cauHoi(ctx.cau_hinh.them_tu));
-    const uv = [];
-    for (const [i, gui] of hoi.entries()) {
-      ctx.buoc(`Đang tìm, lần ${i + 1}/${hoi.length}`);
+    const uv = await lanLuot(ctx, hoi, async (gui) => {
       const kq = await ctx.di.json(TIM, { gui });
       if (!Array.isArray(kq?.data)) throw new LoiTrang('VietnamWorks trả lời lạ, app không đọc được. Có thể trang đã đổi cách làm.');
-      uv.push(...kq.data.map(docMuc).filter(Boolean));
-    }
+      return kq.data.map(docMuc).filter(Boolean);
+    });
     yield* moDan(ctx, uv, async (x) => {
       const than = catThan((await ctx.di.trang(x.link)).than);
       return { ...x.tin, chu_goc: gopChu(x.dau, than && than.length > 100 ? than : `${x.gon}\n(Trang chỉ cho xem một phần. Mở link để đọc đủ.)`) };

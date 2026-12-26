@@ -1,6 +1,6 @@
 // Lấy tin từ hộp thư: thư báo việc của các trang, và thư người dùng tự gửi cho mình (chia sẻ từ điện thoại).
 import { Loi } from '../../loi/loi.js';
-import { cat, linkSach, sach } from '../../loi/chu.js';
+import { boDau, cat, khoa, linkSach, sach } from '../../loi/chu.js';
 import { congNgay } from '../../loi/ngay.js';
 import { htmlRaChu, layLink } from '../html.js';
 import { docThu } from '../thu.js';
@@ -13,23 +13,47 @@ import { docTinLa } from './trang-bat-ky.js';
 const TRANG_BAO_VIEC = ['careerviet.vn', 'careerlink.vn', 'vietnamworks.com', 'topcv.vn', 'ybox.vn', 'jobsgo.vn', '123job.vn', 'linkedin.com', 'indeed.com', 'glints.com', 'joboko.com', 'smartrecruiters.com'];
 const SO_NGAY = 14;
 const THU_TOI_DA = 40;
-// mở nhầm mấy link này là huỷ đăng ký hoặc đổi tài khoản của người dùng: không bao giờ mở
-const KHONG_MO = /unsub|opt-?out|h[uủ]y|preference|setting|verif|confirm|xac-?(?:nhan|minh)|activate|kich-?hoat|password|mat-?khau|reset|log-?in|sign-?in|dang-?nhap|logout|delete|account|magic/i;
+// mở nhầm mấy link này là huỷ đăng ký, nộp hồ sơ hoặc đổi tài khoản của người dùng: không bao giờ mở.
+// Trước khi so, mọi dấu "_" đổi thành "-".
+const LINK_CAM = new RegExp(
+  [
+    'unsub|opt-?out|huy-?(?:dang|nhan|theo)|preferences|verif|confirm|xac-?(?:nhan|minh)|activat|kich-?hoat|passw|mat-?khau|dang-?(?:nhap|xuat)|one-?click',
+    '(?<![a-z])(?:settings?|reset|log-?in|sign-?in|log-?out|sign-?out|delete|magic|sso|oauth\\d?)(?![a-z])',
+    '\\/(?:(?:my-?)?accounts?|auth|(?:apply|ung-?tuyen|nop-?(?:ho-?so|cv))(?:-(?:now|ngay|nhanh))?)(?:[/?#.]|$)',
+  ].join('|'),
+  'i',
+);
+const CHU_CAM = /\b(?:huy (?:dang ky|nhan|theo doi)|unsubscribe|xac (?:nhan|minh)|kich hoat|mat khau|password|dang nhap|log ?in|sign ?in|verify|confirm|activate|reset)\b/;
+const khongMo = (link, chu = '') => [link, giaiPhanTram(link)].some((l) => LINK_CAM.test(boDau(l).replaceAll('_', '-'))) || CHU_CAM.test(khoa(chu));
+const giaiPhanTram = (s) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
 
 const cuaTrang = (tu) => TRANG_BAO_VIEC.some((t) => tu.endsWith(`@${t}`) || tu.endsWith(`.${t}`));
 
 /** Link đáng mở trong thư báo việc: chữ trên link phải giống tên một tin thực tập. */
 export function linkTrongThu(thu) {
   return layLink(thu.html, 'https://khong.co/')
-    .filter((x) => duocDi(x.link) && !x.link.startsWith('https://khong.co/') && !KHONG_MO.test(x.link) && !KHONG_MO.test(x.chu) && x.chu.length >= 8 && laThucTap(x.chu))
+    .filter((x) => duocDi(x.link) && !x.link.startsWith('https://khong.co/') && !khongMo(x.link, x.chu) && x.chu.length >= 8 && laThucTap(x.chu))
     .map((x) => ({ link: x.link, tieu_de: cat(x.chu, 200) }));
 }
 
-/** Thư tự gửi: mọi link web trong chữ, bỏ chữ ký điện thoại. */
+/** Thư người dùng tự gửi cho mình và không gửi thêm ai. Thư gửi người khác là chuyện riêng, app không đụng tới. */
+export const laTuGui = (thu, email) => {
+  const gon = (d) => d.toLowerCase().replace(/\+[^@]*(?=@)/, '');
+  return gon(thu.tu) === gon(email) && thu.nhan.length > 0 && thu.nhan.every((d) => gon(d) === gon(email));
+};
+
+/** Thư tự gửi: mọi link web trong chữ, bỏ chữ ký điện thoại. cam: có link không được mở (kích hoạt, đặt lại mật khẩu). */
 export function docTuGui(thu) {
   const chu = sach(thu.chu || htmlRaChu(thu.html)).replace(/^(?:Sent from my|Đã gửi từ|Gửi từ|Được gửi từ)[^\n]*$/gim, '').trim();
-  const link = [...new Set([...chu.matchAll(/https?:\/\/[^\s<>"')\]]+/g)].map((m) => linkSach(m[0].replace(/[.,;:!?]+$/, ''))).filter((l) => l && duocDi(l)))].slice(0, 5);
-  return { chu, link };
+  const cac = [...new Set([...chu.matchAll(/https?:\/\/[^\s<>"')\]]+/g)].map((m) => linkSach(m[0].replace(/[.,;:!?]+$/, ''))).filter((l) => l && duocDi(l)))];
+  const link = cac.filter((l) => !khongMo(l));
+  return { chu, link: link.slice(0, 5), cam: link.length < cac.length };
 }
 
 export default {
@@ -49,7 +73,8 @@ export default {
     if (mayChu && (!/^[a-z0-9.-]+$/.test(mayChu) || !duocDi(`https://${mayChu}/`))) throw new Loi('sai', 'Tên máy chủ IMAP chưa đúng, ví dụ imap.gmail.com.');
     if (!mayChu && /@(?:outlook|hotmail|live|msn)\./i.test(email)) throw new Loi('khong_ho_tro', 'Outlook và Hotmail không cho app đọc thư bằng mật khẩu. Dùng Gmail, hoặc đặt Outlook tự chuyển thư báo việc sang Gmail.');
     if (!mayChu && !doanMayChu(email)) throw new Loi('thieu', 'App chưa biết máy chủ của địa chỉ này. Điền thêm ô Máy chủ IMAP.');
-    return { email, ...(mayChu ? { may_chu: mayChu } : {}) };
+    // địa chỉ quen thì máy chủ cố định, không để mật khẩu đi tới chỗ khác
+    return { email, ...(mayChu && !doanMayChu(email) ? { may_chu: mayChu } : {}) };
   },
   async *lay(ctx) {
     const { email, may_chu } = ctx.cau_hinh;
@@ -57,10 +82,10 @@ export default {
     if (!matKhau) throw new LoiTrang('Chưa có mật khẩu ứng dụng của hộp thư. Bấm sửa nguồn này rồi điền vào.');
     const tu = congNgay(ctx.homNay, -SO_NGAY);
     ctx.buoc('Đang mở hộp thư');
-    const thu = await quaImap({ may_chu: may_chu || doanMayChu(email), email, mat_khau: matKhau.replace(/\s+/g, ''), hieu: ctx.hieu, noi: ctx.noiThu }, async (h) => {
+    const thu = await quaImap({ may_chu: doanMayChu(email) ?? may_chu, email, mat_khau: matKhau.replace(/\s+/g, ''), hieu: ctx.hieu, noi: ctx.noiThu }, async (h) => {
       // hỏi máy chủ thư nào đáng đọc thay vì tải cả hộp thư
       const so = new Set();
-      for (const ai of [email, ...TRANG_BAO_VIEC]) for (const u of await h.timTu(tu, `FROM "${ai}"`)) so.add(u);
+      for (const tim of [`FROM "${email}" TO "${email}"`, ...TRANG_BAO_VIEC.map((t) => `FROM "${t}"`)]) for (const u of await h.timTu(tu, tim)) so.add(u);
       const doc = [...so].sort((a, b) => b - a).slice(0, THU_TOI_DA);
       const ra = [];
       for (const [i, u] of doc.entries()) {
@@ -73,10 +98,10 @@ export default {
 
     const uv = [];
     for (const t of thu) {
-      if (t.tu === email.toLowerCase()) {
-        const { chu, link } = docTuGui(t);
+      if (laTuGui(t, email)) {
+        const { chu, link, cam } = docTuGui(t);
         for (const l of link) if (!ctx.nho.has(l)) uv.push({ link: l, tieu_de: t.tieu_de || l, hang: 3, tu_gui: chu });
-        if (!link.length && chu.length >= 200) {
+        if (!link.length && !cam && chu.length >= 200) {
           ctx.thay(1);
           yield { link: null, tieu_de: t.tieu_de, cong_ty: '', noi_lam: '', chu_goc: chu, dang_ngay: null, goi_y: {}, tu_dan: true };
         }

@@ -219,3 +219,10 @@ export function timKyNang(chu) {
   for (const d of String(chu ?? '').normalize('NFC').split('\n')) for (const k of timTrongCau(d)) co.add(k.id);
   return [...co];
 }
+
+/** Tên kỹ năng khi đứng giữa câu: "tiếng Anh", "quản lý tồn kho", nhưng "Power BI", "SQL". */
+export const tenThap = (id) => {
+  const t = tenKyNang(id).replace(/ \(.*\)$/, '');
+  const chu = t.split(' ')[0];
+  return kyNang(id)?.nhom === 'cong_cu' && !/^(?:Làm|Dùng|Tin|Phần|Khai|Hệ|Tự|Mô)$/.test(chu) ? t : /^\p{Lu}\p{Ll}*$/u.test(chu) && !/^(?:Incoterms|Lean|Six)$/.test(chu) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+};

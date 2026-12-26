@@ -10,7 +10,7 @@ function gon(s) {
     for (const k of t) {
       if (k === ' ' && ra.endsWith(' ')) continue;
       ra += k;
-      vt.push([i, i + c.length]);
+      for (let u = 0; u < k.length; u++) vt.push([i, i + c.length]); // emoji chiếm hai chỗ trong chuỗi
     }
     // Dấu tổ hợp rời thuộc về chữ cái đứng trước.
     if (!t && vt.length) vt[vt.length - 1] = [vt[vt.length - 1][0], i + c.length];
@@ -18,6 +18,9 @@ function gon(s) {
   }
   return { ra, vt };
 }
+
+/** "Tồn kho" -> "ton kho", để gõ không dấu vẫn tìm ra. */
+export const boDau = (s) => gon(String(s ?? '')).ra;
 
 /** Tìm câu gốc trong tin, chịu được khác dấu và khoảng trắng. Trả về [đầu, cuối] hoặc null. */
 export function timCau(chu, cau, san = gon(chu)) {

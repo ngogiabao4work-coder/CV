@@ -58,7 +58,8 @@ Một câu đòi nhiều kỹ năng thì tách mỗi kỹ năng một yêu cầu
 ```
 - **khoan** chỉ khi: quá hạn đã xác nhận/ghi rõ; hoặc vướng chắc chắn (khác vùng làm, tin chỉ nhận người đã tốt nghiệp hay ngược lại, bắt buộc ngoại ngữ khác tiếng Anh mà chưa có). Thiếu kỹ năng không bao giờ tự thành "khoan".
 - Lệch số ngày/tuần, số tháng, ngày bắt đầu: **hoi_them** ("Cứ nộp, hỏi thêm..."), kèm câu hỏi soạn sẵn.
-- **nen_nop**: không vướng, và (co + moi_hoc) ≥ một nửa số yêu cầu bắt buộc đã xét được (không tính `tu_xet`, `chua_hoi`).
+- **nen_nop**: không vướng, (co + moi_hoc) ≥ một nửa số yêu cầu bắt buộc đã xét được (không tính `tu_xet`, `chua_hoi`), **và** app đã biết ít nhất một nửa số yêu cầu bắt buộc.
+- Chưa biết quá nửa yêu cầu bắt buộc (`chua_hoi` chiếm hơn một nửa): **hoi_them**, câu "Trả lời vài câu trước đã. Tin đòi SQL và Power BI, app chưa biết bạn có dùng không." App chưa biết gì về người dùng thì không được khuyên nộp.
 - Không hiện phần trăm "độ hợp". `chua_hoi` khác `chua_tung`.
 
 ## HTTP API (JSON; mọi lệnh khác GET cần header `x-ma-phien` lấy từ `GET /api/khoi-dong`)

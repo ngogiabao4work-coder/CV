@@ -1,6 +1,6 @@
 import { Loi } from '../loi/loi.js';
 import { cat, sach } from '../loi/chu.js';
-import { docCauHinh, moGom } from './chay.js';
+import { docCauHinh, donCauHinh, moGom } from './chay.js';
 
 /** tuy: thay nguồn, mạng, Chrome bằng bản giả khi thử. */
 export function moPhan(app, tuy) {
@@ -14,22 +14,6 @@ export function routes(app) {
   const hien = (r) => ({ ...r, cau_hinh: docCauHinh(r.cau_hinh), bat: Boolean(r.bat) });
   const mot = (id) => hien(gom.layNguon(id));
 
-  /** Dọn cấu hình theo các trường loại đó khai báo. Mật khẩu không bao giờ nằm trong cấu hình. */
-  function donCauHinh(loai, vao) {
-    if (vao !== undefined && (typeof vao !== 'object' || vao === null || Array.isArray(vao))) throw new Loi('sai', 'Phần điền của nguồn bị hỏng. Tải lại trang rồi thử lại.');
-    const c = {};
-    for (const t of loai.truong) {
-      if (t.kieu === 'mat_khau') continue;
-      const v = vao?.[t.khoa];
-      if (t.kieu === 'co') c[t.khoa] = v === true;
-      else {
-        const chu = cat(sach(v ?? ''), 4000);
-        if (chu) c[t.khoa] = chu;
-        else if (t.bat_buoc) throw new Loi('thieu', `Chưa điền: ${t.ten}.`);
-      }
-    }
-    return loai.kiem ? loai.kiem(c) : c;
-  }
   const kiemTen = (ten, thay) => cat(sach(ten ?? ''), 80) || thay;
   const kiemNhip = (n) => {
     if (!Number.isInteger(n) || n < NHIP_IT_NHAT || n > 10080) throw new Loi('sai', 'Nhịp gom phải từ 1 giờ tới 7 ngày.');
@@ -87,7 +71,7 @@ export function routes(app) {
       const loai = gom.timLoai(r.loai);
       if (!loai?.can_chrome) throw new Loi('khong_can', 'Nguồn này không cần Chrome.');
       if (gom.dangChay()) throw new Loi('dang_gom', 'Đang gom tin. Đợi xong hoặc bấm Dừng rồi hãy mở Chrome.', 409);
-      const c = docCauHinh(r.cau_hinh);
+      const c = donCauHinh(loai, docCauHinh(r.cau_hinh));
       await gom.chrome.moCho(loai.trang_mo ?? c.link?.split('\n')[0]);
       return { ok: true, thong_bao: 'Đã mở cửa sổ Chrome của Radar. Đăng nhập hoặc làm bước kiểm tra trong đó, xong thì bấm gom lại.' };
     }],

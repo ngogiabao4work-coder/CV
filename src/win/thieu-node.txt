@@ -1,0 +1,5 @@
+
+  Máy chưa có Node.js, app cần nó để chạy.
+  1. Bấm phím bất kỳ để mở trang tải.
+  2. Tải bản LTS, cài và cứ bấm Next tới hết.
+  3. Mở lại tệp này.

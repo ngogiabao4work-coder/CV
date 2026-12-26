@@ -1,0 +1,41 @@
+name: Bài thử
+on:
+  push:
+    branches: [radar-thuc-tap]
+permissions:
+  contents: read
+concurrency:
+  group: thu-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bài thử (không cần cài gì thêm)
+        shell: bash
+        run: node --disable-warning=ExperimentalWarning --test --test-timeout=120000 "test/{loi,dang,doc,cv,duyet,gom,ai}/*.test.js"
+      - name: Mở app bằng Chay-Radar.bat
+        if: always()
+        shell: pwsh
+        run: |
+          $env:RADAR_CONG = '4188'
+          $p = Start-Process cmd -ArgumentList '/c','Chay-Radar.bat' -PassThru -RedirectStandardOutput ra.txt -RedirectStandardError loi.txt
+          $ok = $false
+          foreach ($i in 1..30) { Start-Sleep 1; try { if ((Invoke-RestMethod http://127.0.0.1:4188/api/song).app -eq 'radar-thuc-tap') { $ok = $true; break } } catch {} }
+          Get-Content ra.txt, loi.txt
+          if (-not $ok) { exit 1 }
+          "App mở được sau $i giây"
+          taskkill /PID $p.Id /T /F
+      - name: Cài phần Chrome bằng Cai-them-Chrome.bat
+        if: always()
+        shell: cmd
+        run: |
+          call Cai-them-Chrome.bat < nul
+          node -e "console.log(require('playwright-core/package.json').version)"

@@ -1,6 +1,7 @@
 import { h, thay, bt } from '../dom.js';
 import { lay, gui, sua, dat, xoa, kho } from '../goi.js';
 import { hien } from '../ngay.js';
+import { boDau } from '../chu.js';
 import { VUNG, MUC, dau, nut, chuNut, bao, ban, baoLoi, tai, trong, loiKhung, hop, hoi, o, oDai, oNgay, nhap, chonMot } from '../khung.js';
 
 const KIEU = [['tu_lam', 'Tự làm'], ['nhom', 'Làm nhóm'], ['ai_ho_tro', 'Có AI hỗ trợ']];
@@ -133,13 +134,41 @@ export function mo({ vo, duong, signal }) {
   }
 
   /* ---------- Sửa một việc ---------- */
+  /** Danh mục có hơn 80 kỹ năng: gập theo nhóm, chỉ mở nhóm đang có chọn; gõ để lọc. chon: Set, sửa tại chỗ. */
+  function chonKyNang(chon) {
+    const tim = nhap({ placeholder: 'Gõ để tìm, ví dụ: tồn kho', 'aria-label': 'Tìm kỹ năng' });
+    const khong = h('p', { class: 'nhat', hidden: true, role: 'status' }, 'Không có kỹ năng nào khớp. Ghi nó vào ô mô tả ở trên cũng được.');
+    const cac = Object.entries(Object.groupBy((d.danh_muc ?? []).filter((k) => k.nhom !== 'dieu_kien'), (k) => k.nhom)).map(([n, ks]) => {
+      const so = h('span', { class: 'nhat' });
+      const muc = ks.map((k) => ({ k, el: h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: chon.has(k.id), onchange: (e) => { if (e.target.checked) chon.add(k.id); else chon.delete(k.id); dem(); } }), h('span', {}, k.ten)) }));
+      const dem = () => { const x = ks.filter((k) => chon.has(k.id)).length; so.textContent = x ? ` (${x} đã chọn)` : ''; };
+      dem();
+      const el = h('details', { class: 'kn-nhom', open: ks.some((k) => chon.has(k.id)) }, h('summary', {}, NHOM[n] ?? n, so), h('div', { class: 'cum thua' }, muc.map((m) => m.el)));
+      return { el, muc };
+    });
+    tim.addEventListener('input', () => {
+      const tu = boDau(tim.value.trim());
+      let thay1 = 0;
+      for (const { el, muc } of cac) {
+        let co = 0;
+        for (const { k, el: nhan } of muc) {
+          nhan.hidden = Boolean(tu) && !boDau(k.ten).includes(tu);
+          if (!nhan.hidden) co++;
+        }
+        el.hidden = !co;
+        el.open = tu ? co > 0 : muc.some(({ k }) => chon.has(k.id));
+        thay1 += co;
+      }
+      khong.hidden = thay1 > 0;
+    });
+    return h('fieldset', {}, h('legend', { class: 'nhan' }, 'Có dùng kỹ năng nào'), tim, cac.map((c) => c.el), khong);
+  }
   function mauViec(v, knSan = []) {
     const f = { ten: nhap({ value: v?.ten ?? '', maxlength: 200, placeholder: 'ví dụ: Lập bảng theo dõi tồn kho cho đồ án' }), mo_ta: nhap({ rows: 3, value: v?.mo_ta ?? '' }), so_lieu: nhap({ value: v?.so_lieu ?? '', placeholder: 'ví dụ: 1.200 mã, 6 tháng dữ liệu' }), bang_chung: nhap({ value: v?.bang_chung ?? '', placeholder: 'tên tệp, link, trang trong báo cáo' }) };
     const kieu = chonMot('Ai làm', KIEU, v?.kieu ?? 'tu_lam');
     const chon = new Set([...(v?.ky_nang ?? []), ...knSan]);
-    const nhom = Object.entries(Object.groupBy(d.danh_muc ?? [], (k) => k.nhom));
-    const el = h('div', { class: 'luoi' }, o('Việc đã làm', f.ten), o('Cụ thể bạn làm gì', f.mo_ta), h('div', { class: 'luoi hai' }, o('Con số', f.so_lieu, 'Chỉ ghi số có thật'), o('Mở ở đâu ra xem', f.bang_chung)), oDai('Ai làm', kieu.el, 'Ghi thật thì lúc phỏng vấn dễ kể'),
-      h('fieldset', {}, h('legend', { class: 'nhan' }, 'Có dùng kỹ năng nào'), nhom.map(([n, ks]) => h('div', { class: 'kn-nhom' }, h('span', { class: 'nho' }, NHOM[n] ?? n), h('div', { class: 'cum thua' }, ks.map((k) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: chon.has(k.id), onchange: (e) => (e.target.checked ? chon.add(k.id) : chon.delete(k.id)) }), h('span', {}, k.ten))))))));
+        const el = h('div', { class: 'luoi' }, o('Việc đã làm', f.ten), o('Cụ thể bạn làm gì', f.mo_ta), h('div', { class: 'luoi hai' }, o('Con số', f.so_lieu, 'Chỉ ghi số có thật'), o('Mở ở đâu ra xem', f.bang_chung)), oDai('Ai làm', kieu.el, 'Ghi thật thì lúc phỏng vấn dễ kể'),
+      chonKyNang(chon));
     return { el, f, lay: () => ({ ten: f.ten.value.trim(), mo_ta: f.mo_ta.value.trim(), so_lieu: f.so_lieu.value.trim(), bang_chung: f.bang_chung.value.trim(), kieu: kieu.lay(), ky_nang: [...chon] }) };
   }
   function hopViec(v, knSan = []) {
@@ -196,10 +225,10 @@ export function mo({ vo, duong, signal }) {
       const ten = Object.fromEntries((d.danh_muc ?? []).map((k) => [k.id, k.ten]));
       const nutLuu = nut('', () => ban(nutLuu, 'Đang lưu…', async () => {
         const giu = viec.filter((v) => v.dung);
-        await gui('/api/cv/luu-nhap', { viec: giu.map(({ dung, ...v }) => v), ky_nang: [...kn] });
+        const r2 = await gui('/api/cv/luu-nhap', { viec: giu.map(({ dung, ...v }) => v), ky_nang: [...kn] });
         dong();
         await taiCv();
-        bao(`Đã lưu ${giu.length} việc vào kho.`);
+        bao(`Đã lưu ${r2.so_viec ?? giu.length} việc vào kho.${r2.bo_trung ? ` Bỏ qua ${r2.bo_trung} việc đã có sẵn.` : ''}`);
       }), { kieu: 'chinh' });
       const dem = () => {
         const n = viec.filter((v) => v.dung).length;
@@ -234,6 +263,10 @@ export function mo({ vo, duong, signal }) {
       const li = oBa.querySelector(`[data-viec="${Number(dd.hoi.viec)}"]`);
       li?.scrollIntoView({ block: 'center' });
       li?.classList.add('chi-toi');
+    }
+    if (dd.hoi.dan && d) {
+      history.replaceState(null, '', '#/cv');
+      hopNhap();
     }
     if (dd.hoi.them && d) {
       history.replaceState(null, '', '#/cv');

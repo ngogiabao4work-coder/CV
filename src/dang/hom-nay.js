@@ -7,6 +7,8 @@ const theoHop = (a, b) => (HANG[a.ket] ?? 1) - (HANG[b.ket] ?? 1) || (b.diem_xep
 const theoHan = (a, b) => (a.con_ngay ?? 999) - (b.con_ngay ?? 999) || theoHop(a, b);
 
 const conMay = (n) => (n === 0 ? 'hôm nay là hạn cuối' : n === 1 ? 'mai hết hạn' : `còn ${n} ngày`);
+/** Chưa biết quá nửa yêu cầu bắt buộc thì chưa được nói là tin hợp. */
+const chuaBiet = (t) => (t.dem?.chua_hoi ?? 0) * 2 > (t.dem?.bat_buoc ?? 0);
 const tenTin = (t) => [t.tieu_de || 'Tin chưa rõ vị trí', t.cong_ty].filter(Boolean).join(', ');
 
 function khaiDieuKien(dk) {
@@ -52,7 +54,7 @@ export function moHomNay(app, don) {
     const k = kho(ds);
 
     const viecTin = (t, loai, mo_ta, nut) => ({ loai, tieu_de: tenTin(t), mo_ta, tin_id: t.id, nut });
-    const chuHan = (t) => (t.han_nop ? `Hạn ${hienNgay(t.han_nop)}, ${conMay(t.con_ngay)}${t.han_xac_nhan ? '' : ' (hạn này bạn chưa xác nhận)'}.` : 'Tin không ghi hạn nộp.');
+    const chuHan = (t) => (t.han_nop ? `Hạn ${hienNgay(t.han_nop)}, ${conMay(t.con_ngay)}${t.han_xac_nhan ? '' : ' (hạn này bạn chưa xác nhận)'}.` : t.han_chua_ro ? 'Tin có nhắc một ngày mà app chưa chắc là hạn nộp, bạn xem lại.' : 'Tin không ghi hạn nộp.');
 
     function chon() {
       if (!khaiDieuKien(app.caiDat.lay('dieu_kien'))) return { loai: 'khai', tieu_de: 'Khai điều kiện đi làm', mo_ta: 'Đi làm được từ khi nào, mấy ngày một tuần, mấy tháng, ở đâu. Có những thứ này app mới biết tin nào hợp.', nut: 'Khai ngay' };
@@ -70,7 +72,10 @@ export function moHomNay(app, don) {
       if (k.can_them) {
         const hop = (l) => l.filter((t) => t.ket !== 'khoan').sort(theoHop)[0];
         const t = hop(canXem) ?? hop(giu);
-        if (t) return viecTin(t, 'xem', `${k.cau} Tin này hợp nhất trong các tin ${t.trang_thai === 'giu' ? 'bạn đang giữ' : 'chưa xem'}. ${t.cau ?? ''}`.trim(), 'Xem tin này');
+        if (t) {
+          const nhom = t.trang_thai === 'giu' ? 'bạn đang giữ' : 'chưa xem';
+          return viecTin(t, 'xem', `${k.cau} ${chuaBiet(t) ? `Xem tin này trước trong các tin ${nhom}` : `Tin này hợp nhất trong các tin ${nhom}`}. ${t.cau ?? ''}`.trim(), 'Xem tin này');
+        }
       }
       if (canXem.length) return { loai: 'xem', tieu_de: `Còn ${canXem.length} tin chưa xem`, mo_ta: 'Xem nhanh, tin nào được thì chuyển sang "Sẽ nộp".', nut: 'Xem tin' };
       if (!q.coTin.get()) return { loai: 'gom', tieu_de: 'Chưa có tin nào', mo_ta: 'Bấm gom để app đi tìm, hoặc dán một tin bạn đã thấy.', nut: 'Gom tin' };

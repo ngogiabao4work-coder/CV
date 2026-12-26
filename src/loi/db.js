@@ -171,6 +171,8 @@ function kiemDong(b, dong) {
   for (const c of COT_LUC[b] ?? []) if (d[c] !== null && d[c] !== undefined && (typeof d[c] !== 'string' || Number.isNaN(Date.parse(d[c])))) throw hong(b);
   if ((b === 'tin' || b === 'bai_dang') && d.link) d.link = linkSach(d.link);
   if (b === 'tin') d.link_chuan = d.link ? linkChuan(d.link) : null;
+  // Tệp bị sửa có thể trỏ hộp thư sang máy chủ lạ, mà mật khẩu thư thì vẫn nằm trên máy này: tắt, chờ người dùng xem rồi tự bật.
+  if (b === 'nguon' && d.loai === 'hop_thu') Object.assign(d, { bat: 0, ly_do: 'Tắt sau khi nạp lại dữ liệu. Xem địa chỉ thư và máy chủ có đúng của bạn không rồi hãy bật.' });
   if (b === 'cai_dat') {
     if (!laCaiDat(d.khoa)) return null; // cài đặt của bản khác: bỏ qua
     let v;

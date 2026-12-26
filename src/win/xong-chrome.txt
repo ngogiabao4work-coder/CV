@@ -1,0 +1,4 @@
+
+  Đã cài xong.
+  Nếu app đang mở thì đóng rồi mở lại bằng Chay-Radar.bat.
+  Bấm phím bất kỳ để đóng.

@@ -26,5 +26,5 @@ test('bộ đọc bằng luật: không lỗi nặng, đúng ít nhất 85% số
 });
 
 test('mẫu nào cũng là hư cấu', () => {
-  for (const m of mau) for (const e of m.chu.match(/[\w.+-]+@[\w.-]+/g) ?? []) assert.match(e, /@example\.com$/, m.ten);
+  for (const m of mau) for (const e of m.chu.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []) assert.match(e, /@example\.com$/, m.ten);
 });

@@ -95,7 +95,7 @@ test('3000 tin: danh sách và Hôm nay vẫn nhanh', async (t) => {
   await ok('POST', '/api/viec', { ten: 'Đồ án tồn kho', ky_nang: ['excel'], trang_thai: 'dung' });
   const chu = docMau(join(import.meta.dirname, '../mau'))[0].chu;
   for (let i = 0; i < 3000; i++) app.doc.luuTin({ nguon_id: null, nguon_ten: 'Thử', link: `https://example.com/tin/${i}`, tieu_de: `Thực tập sinh kế hoạch ${i}`, cong_ty: `Công ty Hư Cấu ${i}`, noi_lam: 'TP.HCM', chu_goc: `${chu}\nMã tin ${i * 7919}`, dang_ngay: '2026-12-20' });
-  for (const d of ['/api/hom-nay', '/api/tin?loc=can_xem&sap=hop', '/api/tin?loc=can_xem&sap=han&trang=5', '/api/tin?loc=tat_ca&q=kế hoạch', '/api/cv']) {
+  for (const d of ['/api/hom-nay', '/api/tin?loc=can_xem&sap=hop', '/api/tin?loc=can_xem&sap=han&trang=5', `/api/tin?loc=tat_ca&q=${encodeURIComponent('kế hoạch')}`, '/api/cv']) {
     const t0 = performance.now();
     await ok('GET', d);
     const ms = performance.now() - t0;

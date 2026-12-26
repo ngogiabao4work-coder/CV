@@ -18,6 +18,10 @@ const COT_GON = 'id, tieu_de, cong_ty, noi_lam, nguon_id, nguon_ten, link, thay_
 
 export function moKhoTin(app) {
   const { db } = app;
+  // Đếm số lần có tin bị xoá (kể cả khi nạp lại bản sao lưu): số này đổi thì mọi thứ nhớ tạm bên dưới bỏ hết.
+  db.exec(`CREATE TEMP TABLE IF NOT EXISTS dem_xoa_tin (n INTEGER NOT NULL); DELETE FROM temp.dem_xoa_tin; INSERT INTO temp.dem_xoa_tin VALUES (0);
+    CREATE TEMP TRIGGER IF NOT EXISTS sau_xoa_tin AFTER DELETE ON main.tin BEGIN UPDATE dem_xoa_tin SET n = n + 1; END;`);
+  const doi = db.prepare('SELECT n FROM temp.dem_xoa_tin');
   const q = {
     lay: db.prepare('SELECT * FROM tin WHERE id = ?'),
     theoLink: db.prepare('SELECT id, trung_voi FROM tin WHERE link_chuan = ?'),
@@ -49,8 +53,9 @@ export function moKhoTin(app) {
   let gonDau = '';
   function danhSachGon() {
     const d = q.demGon.get();
-    const dau = `${d.n}:${d.cuoi}`;
+    const dau = `${doi.get().n}:${d.n}:${d.cuoi}`;
     if (dau !== gonDau) {
+      if (dau.split(':')[0] !== gonDau.split(':')[0]) gon = [];
       const cuoiCu = gon.at(-1)?.id ?? 0;
       const them = q.gon.all(cuoiCu);
       const lay = (ds) => ds.map((r) => ({ ...r, ct: khoaCongTy(r.cong_ty), td: tuTieuDe(r.tieu_de) }));
@@ -137,7 +142,7 @@ export function moKhoTin(app) {
   function locLai() {
     const dat = datLoc();
     const nay = app.homNay();
-    const khoaCaiDat = bam(JSON.stringify(dat));
+    const khoaCaiDat = bam(JSON.stringify([dat, doi.get().n]));
     if (daLoc === khoaCaiDat + nay) return;
     const doiCaiDat = !daLoc.startsWith(khoaCaiDat);
     const ds = db.prepare(`SELECT id, tieu_de, cong_ty, ${doiCaiDat ? 'chu_goc,' : ''} phieu, an, ly_do_an, han_nop, han_xac_nhan FROM tin
@@ -155,12 +160,21 @@ export function moKhoTin(app) {
 
   // ---- Tóm tắt và danh sách ----
   const nho = new Map(); // id -> {dau, kl}; ket() của 5.000 tin chỉ tính một lần
+  let nhoDoi = -1;
   function ketNho(r, layPhieu) {
+    const n = doi.get().n;
+    if (n !== nhoDoi) {
+      nho.clear();
+      nhoDoi = n;
+    }
     const dau = `${app.duyet.phien()}|${r.doc_luc}|${r.han_nop}|${r.han_xac_nhan}|${r.dai_phieu ?? ''}`;
     const cu = nho.get(r.id);
     if (cu?.dau === dau) return cu.kl;
-    const { ket, cau, dem, diem_xep } = app.duyet.ket(layPhieu());
-    const kl = { ket, cau, dem, diem_xep };
+    const tin = layPhieu();
+    const { ket, cau, dem, diem_xep } = app.duyet.ket(tin);
+    const h = tin.phieu.han_nop;
+    // han_chua_ro: tin còn nhắc một ngày app chưa hiểu, nên đừng nói "không ghi hạn"
+    const kl = { ket, cau, dem, diem_xep, han_chua_ro: !r.han_nop && !r.han_xac_nhan && h.kieu === 'khong_ghi' && Boolean(h.chu) };
     if (nho.size > 20_000) nho.clear();
     nho.set(r.id, { dau, kl });
     return kl;
@@ -268,10 +282,8 @@ export function moKhoTin(app) {
 
   function xoa(id) {
     const t = layTin(id);
-    db.prepare('DELETE FROM tin WHERE id = ?').run(t.id);
-    nho.delete(t.id);
-    gonDau = '';
-    gon = [];
+    // Bản trùng đi theo tin gốc, không thì nó hiện lại thành tin mới
+    db.prepare('DELETE FROM tin WHERE id = ? OR trung_voi = ?').run(t.id, t.id);
   }
 
   function chiTiet(id) {

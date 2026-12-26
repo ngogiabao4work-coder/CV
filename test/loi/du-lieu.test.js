@@ -209,3 +209,11 @@ test('phép tính ngày: nhuận, ngày không có thật', () => {
   assert.equal(cachNgay('2026-12-25', '2027-01-01'), 7);
   for (const s of ['2026-02-29', '2026-13-01', '2026-1-1', '', null, undefined, '2026-12-25T00:00', 'x']) assert.equal(ngayHopLe(s), false, String(s));
 });
+
+test('nạp lại thì nguồn hộp thư bị tắt, các nguồn khác giữ nguyên', async (t) => {
+  const { app, ok } = await dayDu(t);
+  app.db.prepare(`INSERT INTO nguon (loai, ten, cau_hinh) VALUES ('hop_thu', 'Thư', '{"email":"ke@la.example","may_chu":"la.example"}')`).run();
+  await ok('POST', '/api/nap-lai', await ok('GET', '/api/sao-luu'));
+  assert.deepEqual(app.db.prepare("SELECT bat FROM nguon WHERE loai = 'hop_thu'").all().map((r) => r.bat), [0]);
+  assert.equal(app.db.prepare("SELECT bat FROM nguon WHERE ten = 'Nguồn thử'").get().bat, 1);
+});

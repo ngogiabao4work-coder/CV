@@ -45,6 +45,7 @@ dialog::backdrop { background: rgb(12 18 30 / .5); }
 .tha { position: relative; }
 .tha-ds { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 236px; background: var(--to); border: 1px solid var(--ke-dam); border-radius: 4px; box-shadow: var(--bong); padding: 5px; }
 .tha-ds.trai { right: auto; left: 0; }
+.tha-ds.len { top: auto; bottom: calc(100% + 4px); }
 .tha-ds :is(button, a) { display: flex; width: 100%; gap: 10px; align-items: center; background: none; border: 0; padding: 8px 10px; text-align: left; color: var(--muc); text-decoration: none; border-radius: 2px; }
 .tha-ds :is(button, a):is(:hover, :focus-visible) { background: var(--xanh-nhat); }
 

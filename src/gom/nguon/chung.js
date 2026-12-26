@@ -95,23 +95,27 @@ export async function* moDan(ctx, ungVien, mo) {
   }
 }
 
-/** Đi lần lượt các trang danh sách. Trang sau hỏng thì vẫn dùng những gì đã có. */
-export async function docCacTrang(ctx, cac, doc) {
+/** Làm lần lượt từng mục, gộp kết quả. Một mục hỏng thì đi tiếp; mọi mục đều hỏng mới báo lỗi. */
+export async function lanLuot(ctx, cac, lam) {
   const ra = [];
-  for (const [i, url] of cac.entries()) {
+  let duoc = 0;
+  let hong = null;
+  for (const [i, x] of cac.entries()) {
     ctx.buoc(`Đang xem danh sách, trang ${i + 1}/${cac.length}`);
-    let kq;
     try {
-      kq = await ctx.di.trang(url);
+      ra.push(...(await lam(x)));
+      duoc++;
     } catch (e) {
-      if (!(e instanceof LoiTrang) || !ra.length) {
-        // trang đầu hỏng thì thử nốt trang kế, tất cả hỏng mới báo
-        if (e instanceof LoiTrang && i < cac.length - 1) continue;
-        throw e;
-      }
-      continue;
+      if (!(e instanceof LoiTrang)) throw e;
+      hong = e;
     }
-    ra.push(...doc(kq.than, kq.url));
   }
+  if (hong && !duoc) throw hong;
   return ra;
 }
+
+export const docCacTrang = (ctx, cac, doc) =>
+  lanLuot(ctx, cac, async (url) => {
+    const kq = await ctx.di.trang(url);
+    return doc(kq.than, kq.url);
+  });

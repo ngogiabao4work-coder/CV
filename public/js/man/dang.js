@@ -14,6 +14,7 @@ export function mo({ vo, duong, signal }) {
   let moDon = new Set();
   let hn = null;
   let dg = null;
+  let loiNay = false;
   const oNay = h('section', { class: 'nay', 'aria-label': 'Việc hôm nay' });
   const oHan = h('div', { class: 'nay-duoi' });
   const thanh = h('nav', { class: 'muc-con', 'aria-label': 'Đã gửi, đã đăng, phản hồi' });
@@ -23,13 +24,17 @@ export function mo({ vo, duong, signal }) {
   async function taiNay() {
     if (!hn) thay(oNay, tai(2));
     try {
+      loiNay = false;
       hn = await lay('/api/hom-nay', signal);
       veNay();
       veHan();
     } catch (e) {
       if (e.name === 'AbortError') return;
+      // Cả trang hỏng thì báo một lần thôi.
+      loiNay = true;
       thay(oNay, loiKhung(e, taiHet));
       thay(oHan);
+      if (!dg) thay(oDuoi);
     }
   }
   async function taiDang() {
@@ -38,7 +43,7 @@ export function mo({ vo, duong, signal }) {
       dg = await lay('/api/dang', signal);
       veDuoi();
     } catch (e) {
-      if (e.name !== 'AbortError') thay(oDuoi, loiKhung(e, taiDang));
+      if (e.name !== 'AbortError') thay(oDuoi, !loiNay && loiKhung(e, taiDang));
     }
   }
   const taiHet = () => Promise.all([taiNay(), taiDang()]);
@@ -46,7 +51,7 @@ export function mo({ vo, duong, signal }) {
   /* ---------- Việc hôm nay ---------- */
   function veNay() {
     const v = hn.viec_chinh;
-    const di = { khai: '#/cv', gom: '#/gom', nop: `#/duyet/${v.tin_id}?loc=se_nop&thu=1`, xem: v.tin_id ? `#/duyet/${v.tin_id}` : '#/duyet' }[v.loai];
+    const di = { khai: v.nut === 'Dán CV' ? '#/cv?dan=1' : '#/cv', gom: '#/gom', nop: `#/duyet/${v.tin_id}?loc=se_nop&thu=1`, xem: v.tin_id ? `#/duyet/${v.tin_id}` : '#/duyet' }[v.loai];
     const nutChinh = !v.nut ? null : v.loai === 'hoi_lai'
       ? h('button', { type: 'button', class: 'nut chinh to', onclick: () => {
         const d = [...(hn.hoi_lai ?? []), ...(dg?.don ?? [])].find((x) => x.id === v.don_id);
@@ -65,13 +70,17 @@ export function mo({ vo, duong, signal }) {
   function veHan() {
     const dong = new Map();
     for (const t of [...(hn.cho_nop ?? []), ...(hn.sap_het_han ?? [])]) if (!dong.has(t.id)) dong.set(t.id, t);
-    const ds = [...dong.values()].sort((a, b) => (a.con_ngay ?? 1e6) - (b.con_ngay ?? 1e6));
+    const cac = [...dong.values()].sort((a, b) => (a.con_ngay ?? 1e6) - (b.con_ngay ?? 1e6));
+    const ds = cac.filter((t) => t.trang_thai !== 'moi');
+    // Tin chưa xem mà sắp hết hạn: nhắc vài tin, đừng để lấn mất những tin đã quyết nộp.
+    const chuaXem = cac.filter((t) => t.trang_thai === 'moi');
     const nayMai = hn.sap_phong_van ?? [];
     const hoiLai = hn.hoi_lai ?? [];
     thay(oHan,
       h('section', { class: 'theo-han', 'aria-labelledby': 'td-han' },
         h('div', { class: 'theo-han-dau' }, h('h2', { id: 'td-han' }, 'Còn phải nộp, theo hạn'), ds.length > 0 && thuocDau()),
-        ds.length ? h('ul', {}, ds.map(dongHan)) : h('p', { class: 'nhat trong-nho' }, 'Chưa có tin nào chờ nộp. Ở phần Duyệt, bấm Sẽ nộp thì tin hiện ở đây kèm hạn.')),
+        ds.length ? h('ul', {}, ds.map(dongHan)) : h('p', { class: 'nhat trong-nho' }, 'Chưa có tin nào chờ nộp. Ở phần Duyệt, bấm Sẽ nộp thì tin hiện ở đây kèm hạn.'),
+        chuaXem.length > 0 && [h('div', { class: 'theo-han-dau phu-dau' }, h('h3', {}, 'Sắp hết hạn, bạn chưa xem'), chuaXem.length > 3 && h('a', { href: '#/duyet?sap=han' }, 'Xem hết theo hạn')), h('ul', {}, chuaXem.slice(0, 3).map(dongHan))]),
       h('aside', { class: 'ben-phai' },
         veKho(hn.kho),
         nayMai.length > 0 && h('section', {}, h('h2', {}, 'Sắp phỏng vấn'), h('ul', { class: 'nho-ds' }, nayMai.map((p) => h('li', {}, h('div', {}, h('strong', {}, p.cong_ty), h('br'), h('span', { class: 'nhat' }, `${thu(p.ngay)} ${hien(p.ngay)}${p.ghi_chu ? `. ${p.ghi_chu}` : ''}`)), p.su_kien_id && thaXuong(h('button', { type: 'button', class: 'nut bieu', 'aria-label': `Thêm phỏng vấn ${p.cong_ty} vào lịch` }, bt('lich')), () => mucLich('phong-van', p.su_kien_id)))))),
@@ -88,7 +97,7 @@ export function mo({ vo, duong, signal }) {
     const so = Math.max(k.dang_cho, k.muc_an_toan);
     const hienO = Math.min(so, 14);
     return h('section', { class: 'kho' }, h('h2', {}, 'Kho hồ sơ đang chờ trả lời'),
-      h('div', { class: 'kho-o', role: 'img', 'aria-label': `Đang chờ ${k.dang_cho} nơi, mức an toàn ${k.muc_an_toan}` },
+      so > 0 && h('div', { class: 'kho-o', role: 'img', 'aria-label': `Đang chờ ${k.dang_cho} nơi, mức an toàn ${k.muc_an_toan}` },
         Array.from({ length: hienO }, (_, i) => h('i', { class: `${i < k.dang_cho ? 'day-o' : ''} ${i === k.muc_an_toan - 1 ? 'muc' : ''}` })), so > hienO && h('span', { class: 'nho' }, `+${so - hienO}`)),
       h('p', {}, k.cau));
   }
@@ -212,8 +221,8 @@ export function mo({ vo, duong, signal }) {
       const tuoi = cach(b.lam_moi_ngay ?? b.dang_ngay, kho.hom_nay);
       return h('li', { class: !b.dang_mo && 'da-dong' },
         h('div', { class: 'bai-ten' }, h('strong', {}, b.link ? h('a', { href: b.link }, b.nen_tang) : b.nen_tang), h('span', { class: 'nho' }, `${LOAI_BAI[b.loai] ?? ''}, đăng ${hien(b.dang_ngay)}`)),
-        h('div', {}, b.dang_mo ? (b.lam_moi_ngay ? `Làm mới ${ngan(b.lam_moi_ngay)}` : 'Chưa làm mới lần nào') : 'Đã đóng', h('span', { class: 'nho khoi' }, `${tuoi} ngày trước`)),
-        h('div', {}, h('strong', { class: 'so' }, String(b.so_lien_he ?? b.lien_he.length)), ' người liên hệ', b.lien_he.length > 0 && h('ul', { class: 'nho' }, b.lien_he.map((l) => h('li', {}, `${ngan(l.ngay)} ${l.ai || 'không rõ ai'}${l.ghi_chu ? `: ${l.ghi_chu}` : ''}`)))),
+        h('div', {}, !b.dang_mo ? 'Đã đóng' : [b.lam_moi_ngay ? `Làm mới ${ngan(b.lam_moi_ngay)}` : 'Chưa làm mới lần nào', h('span', { class: 'nho khoi' }, !tuoi ? 'hôm nay' : b.lam_moi_ngay ? `${tuoi} ngày trước` : `để đó ${tuoi} ngày rồi`)]),
+        h('div', {}, h('strong', { class: 'so' }, String(b.so_lien_he ?? b.lien_he.length)), ' người liên hệ', b.lien_he.length > 0 && h('ul', { class: 'nho' }, b.lien_he.map((l) => h('li', {}, h('span', {}, `${ngan(l.ngay)} ${l.ai || 'không rõ ai'}${l.ghi_chu ? `: ${l.ghi_chu}` : ''}`), h('button', { type: 'button', class: 'xoa-nho', 'aria-label': `Xoá liên hệ ${l.ai || 'không rõ ai'} ngày ${ngan(l.ngay)}`, onclick: () => xoa(`/api/bai-dang/${b.id}/lien-he/${l.id}`).then(taiDang).catch(baoLoi) }, bt('dong')))))),
         h('div', { class: 'don-nut' }, b.dang_mo ? nut('Vừa làm mới', (e) => ban(e.currentTarget, null, () => sua(`/api/bai-dang/${b.id}`, { lam_moi_ngay: kho.hom_nay }).then(taiDang)), { kieu: 'nhe' }) : null, nut('Có người liên hệ', () => hopLienHe(b), { kieu: 'nhe' }),
           thaXuong(h('button', { type: 'button', class: 'nut bieu', 'aria-label': `Việc khác với ${b.nen_tang}` }, bt('ba_cham')), () => [
             ['chinh', 'Sửa', () => hopBai(b)],

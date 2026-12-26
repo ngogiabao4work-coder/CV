@@ -12,7 +12,7 @@ const loiMo = (e) => {
   return new Loi('chrome_loi', 'Không mở được Chrome. Đóng hết cửa sổ Chrome của Radar rồi thử lại.', 502);
 };
 
-export function taoChrome({ thuMuc, log = () => {}, nap = () => import('playwright-core'), tuy = {} }) {
+export function taoChrome({ thuMuc, log = () => {}, nap = () => import('playwright-core'), tuy = {}, duoc = duocDi }) {
   let cua = null; // BrowserContext đang mở
   let dangMo = null;
 
@@ -59,6 +59,7 @@ export function taoChrome({ thuMuc, log = () => {}, nap = () => import('playwrig
     },
     /** Mở một trang cho người dùng tự đăng nhập hoặc tự qua bước kiểm tra. Cửa sổ để nguyên đó. */
     async moCho(url) {
+      if (!duoc(url)) throw new Loi('link_sai', 'Link của nguồn này không mở được. Sửa lại link rồi thử.');
       const c = await mo();
       const t = c.pages().find((p) => p.url() === 'about:blank') ?? (await c.newPage());
       await t.bringToFront().catch(() => {});
@@ -80,14 +81,15 @@ export function taoDiChrome({ ten, chrome, toiDa = 30, nghi = [4000, 9000], hanC
 
   /** Ném BiChan nếu trang đang hiện là trang kiểm tra hoặc đăng nhập. */
   async function xemChan(status, url) {
-    const kiem = async () => lyDoChan({ ten, status, than: await tab.content(), url: tab.url(), url_xin: url, dan });
-    let ly = await kiem();
+    const kiem = async (ma) => lyDoChan({ ten, status: ma, than: await tab.content(), url: tab.url(), url_xin: url, dan });
+    const ly = await kiem(status);
     if (!ly) return;
-    // trình duyệt thật thường tự qua trang chờ sau vài giây
+    // trang từ chối thẳng thì dừng luôn
+    if (!(await kiem(200))) throw new BiChan(ly);
+    // trang "đợi một chút" thì trình duyệt thật thường tự qua sau vài giây
     await ngu_(9000, hieu);
-    status = 200;
-    ly = await kiem();
-    if (ly) throw new BiChan(ly);
+    const con = await kiem(200);
+    if (con) throw new BiChan(con);
   }
 
   return {

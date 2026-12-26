@@ -71,8 +71,8 @@ try {
     const o = p.getByRole('textbox', { name: 'Đi làm được từ ngày' });
     await o.fill('4/1');
     await thay(/Thứ Hai, 04\/01\/2027/);
-    await p.getByRole('radiogroup', { name: 'Số ngày mỗi tuần' }).getByText('4', { exact: true }).click();
-    await p.getByRole('radiogroup', { name: 'Làm cả ngày được không' }).getByText('Cả ngày').click();
+    await p.getByRole('radiogroup', { name: 'Số ngày mỗi tuần' }).getByRole('radio', { name: '4' }).check();
+    await p.getByRole('radiogroup', { name: 'Làm cả ngày được không' }).getByRole('radio', { name: 'Cả ngày' }).check();
     await p.getByLabel('Số tháng').fill('3');
     await p.getByText('TP.HCM').first().click();
     await p.getByRole('textbox', { name: 'Còn là sinh viên tới' }).fill('30/9/2027');
@@ -181,7 +181,8 @@ try {
     await thay('Đã chép thư');
     const thu = await lichChep();
     assert.ok(!/\[[^\]]+\]/.test(thu), 'thư chép ra còn ngoặc vuông');
-    assert.ok(!/SAP/.test(thu) || /chưa/.test(thu), `thư khoe SAP trong khi kho không có: ${thu}`);
+    // Bước 9 khai "mới học" một thứ, nên thư chỉ được nhắc thứ đó trong câu "đang học thêm".
+    for (const cau of thu.split('\n')) assert.ok(!/SAP|SQL/.test(cau) || /đang học thêm/.test(cau), `thư khoe thứ kho không có: ${cau}`);
   });
   await buoc('Bấm Đã gửi rồi, Lưu hai lần liền: chỉ có một đơn, tin rời mục Sẽ nộp', async () => {
     await nut('Đã gửi rồi', hop()).click();
@@ -212,16 +213,16 @@ try {
     assert.ok(don.every((d) => d.trang_thai === 'dang_cho' && d.tra_loi_ngay === null), JSON.stringify(don.map((d) => [d.trang_thai, d.tra_loi_ngay])));
   });
   await buoc('Họ mời phỏng vấn, ghi ngày hẹn tương lai, thêm vào lịch', async () => {
-    const dong = p.locator('.don', { hasText: 'CV kho v1' });
+    const dong = p.locator('.don', { hasText: /cá chép bay/i });
     await dong.getByRole('button', { name: 'Họ mời phỏng vấn' }).click();
     await nut('Ghi ngày hẹn').click();
     await hop().getByRole('textbox', { name: 'Ngày hẹn' }).fill('5/1');
-    await hop().getByLabel('Ghi chú').fill('9 giờ, qua Teams');
+    await hop().getByRole('textbox', { name: 'Ghi chú' }).fill('9 giờ, qua Teams');
     await nut('Lưu', hop()).click();
     await thay('05/01/2027');
     await thay('Sắp phỏng vấn');
     const { don } = await api('GET', '/api/dang');
-    const d = don.find((x) => x.ban_cv === 'CV kho v1');
+    const d = don.find((x) => /cá chép bay/i.test(x.cong_ty));
     assert.equal(d.trang_thai, 'phong_van');
     assert.ok(d.su_kien.some((s) => s.ngay === '2027-01-05'));
   });
@@ -284,7 +285,7 @@ try {
   await buoc('Đường dẫn lạ không làm trắng màn hình', async () => {
     for (const d of ['duyet/99999', 'duyet/abc', 'lung-tung', 'dang?xem=la&don=abc', 'cv?viec=abc', 'duyet?loc=la&sap=la&q=%25']) {
       await di(d);
-      assert.ok((await p.locator('main').innerText()).trim().length > 20, `#/${d} trắng`);
+      await p.waitForFunction(() => document.querySelector('main').innerText.trim().length > 20 && !document.querySelector('main [aria-busy=true]'), null, { timeout: 3000 }).catch(() => assert.fail(`#/${d} trắng`));
     }
   });
   await buoc('Điện thoại: mở tin, lùi về danh sách, sang tab khác', async () => {

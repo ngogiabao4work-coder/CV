@@ -202,6 +202,10 @@ export function thaXuong(nutMo, muc, { trai = false } = {}) {
         ? h('a', { href: lam, onclick: () => setTimeout(dong) }, bt(bieu), chu)
         : h('button', { type: 'button', onclick: () => { dong(true); lam(); } }, bt(bieu), chu)));
     goc.append(ds);
+    const day = document.querySelector('.tab')?.getBoundingClientRect();
+    const san = day && day.top > innerHeight / 2 ? day.top : innerHeight; // màn hẹp có thanh tab nằm ở đáy
+    const v = ds.getBoundingClientRect();
+    if (v.bottom > san && nutMo.getBoundingClientRect().top > v.height + 8) ds.classList.add('len');
     nutMo.setAttribute('aria-expanded', 'true');
     ds.querySelector('button, a')?.focus();
     document.addEventListener('pointerdown', ngoai, true);
@@ -222,14 +226,20 @@ export function thaXuong(nutMo, muc, { trai = false } = {}) {
 }
 
 /* ---------- Mảnh dùng chung ---------- */
-export const MUC = { co: 'có bằng chứng', moi_hoc: 'mới học', chua_tung: 'còn thiếu', chua_hoi: 'chưa hỏi', tu_xet: 'bạn tự xét' };
-export const KET = { nen_nop: 'Nên nộp', hoi_them: 'Nộp, hỏi thêm', khoan: 'Khoan' };
+export const MUC = { co: 'có dùng thật', moi_hoc: 'mới học', chua_tung: 'còn thiếu', chua_hoi: 'chưa hỏi', tu_xet: 'bạn tự xét' };
+const KET = { nen_nop: 'Nên nộp', hoi_them: 'Nộp, hỏi thêm', khoan: 'Khoan' };
+/** Nhãn ngắn trong danh sách, không được nói khác câu kết luận đầy đủ. */
+export function nhanKet(ket, cau) {
+  if (ket !== 'hoi_them') return KET[ket] ?? '';
+  const dau1 = /^(?:Cân nhắc|Xem lại|Trả lời vài câu)/.exec(cau ?? '')?.[0];
+  return dau1 === 'Trả lời vài câu' ? 'Chưa đủ để nói' : (dau1 ?? KET.hoi_them);
+}
 export const VUNG = { hcm: 'TP.HCM', binh_duong: 'Bình Dương', dong_nai: 'Đồng Nai', long_an: 'Long An', ba_ria_vung_tau: 'Bà Rịa Vũng Tàu', ha_noi: 'Hà Nội', da_nang: 'Đà Nẵng', tu_xa: 'Làm từ xa', khac: 'Nơi khác' };
 export const dau = (muc) => h('span', { class: `dau ${muc in MUC ? muc : 'chua_hoi'}`, 'aria-hidden': 'true' });
 export function dayDau(dem) {
   if (!dem?.bat_buoc) return null;
   const cac = [['co', dem.co], ['moi_hoc', dem.moi_hoc], ['chua_tung', dem.thieu], ['chua_hoi', dem.chua_hoi]].flatMap(([m, n]) => Array(Math.min(n || 0, 12)).fill(m));
-  const chu = `${dem.bat_buoc} yêu cầu bắt buộc: ${dem.co} có bằng chứng, ${dem.moi_hoc} mới học, ${dem.thieu} thiếu, ${dem.chua_hoi} chưa hỏi`;
+  const chu = `${dem.bat_buoc} yêu cầu bắt buộc: ${dem.co} có dùng thật, ${dem.moi_hoc} mới học, ${dem.thieu} thiếu, ${dem.chua_hoi} chưa hỏi`;
   return h('span', { class: 'day-dau', role: 'img', 'aria-label': chu, title: chu }, cac.map(dau));
 }
 export const o = (nhan, dieuKhien, phu) => h('label', { class: 'o' }, h('span', {}, nhan), dieuKhien, phu && h('span', { class: 'nho' }, phu));

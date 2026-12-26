@@ -1,0 +1,5 @@
+
+  Node.js trên máy đã cũ. App cần bản 22.13 trở lên.
+  1. Bấm phím bất kỳ để mở trang tải.
+  2. Tải bản LTS, cài đè lên bản cũ.
+  3. Mở lại tệp này.

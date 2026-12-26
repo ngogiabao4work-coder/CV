@@ -63,7 +63,9 @@ export async function moThat({ cong = 4300 + (process.pid % 500), thuMuc = thuMu
       if (d.scrollWidth > d.clientWidth + 1) ra.push(`tràn ngang ${d.scrollWidth - d.clientWidth}px`);
       if (/XSS/.test(document.title)) ra.push('chữ trong tin đã chạy thành lệnh');
       if (document.querySelector('main script, main iframe, main svg[onload], main img[onerror]')) ra.push('thẻ lạ trong nội dung');
-      for (const a of document.querySelectorAll('a[href]')) if (/^\s*(javascript|data|vbscript):/i.test(a.getAttribute('href'))) ra.push(`link lạ ${a.getAttribute('href').slice(0, 40)}`);
+      // Nút dấu trang "Lưu tin này" của chính app là link javascript duy nhất được phép.
+      const dauTrang = `javascript:${encodeURIComponent(`(()=>{const G=${JSON.stringify(location.origin)},`)}`;
+      for (const a of document.querySelectorAll('a[href]')) if (/^\s*(javascript|data|vbscript):/i.test(a.getAttribute('href')) && !a.getAttribute('href').startsWith(dauTrang)) ra.push(`link lạ ${a.getAttribute('href').slice(0, 40)}`);
       const hien = (e) => e.checkVisibility?.() ?? true;
       for (const e of document.querySelectorAll('button, a[href], input, select, textarea')) {
         if (!hien(e) || e.type === 'hidden' || e.getAttribute('aria-hidden') === 'true') continue;
