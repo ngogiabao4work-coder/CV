@@ -56,7 +56,7 @@ CREATE INDEX tin_loc ON tin(an, trang_thai, han_nop);
 CREATE TABLE viec (
   id INTEGER PRIMARY KEY,
   ten TEXT NOT NULL, mo_ta TEXT NOT NULL DEFAULT '', so_lieu TEXT NOT NULL DEFAULT '', bang_chung TEXT NOT NULL DEFAULT '',
-  kieu TEXT NOT NULL DEFAULT 'tu_lam', -- tu_lam | nhom | ai_ho_tro
+  kieu TEXT NOT NULL DEFAULT 'tu_lam', -- tu_lam | nhom | ai_ho_tro | chua_ro
   ky_nang TEXT NOT NULL DEFAULT '[]', -- mảng id kỹ năng
   trang_thai TEXT NOT NULL DEFAULT 'cho_duyet', -- cho_duyet | dung | sai
   tao_luc TEXT NOT NULL

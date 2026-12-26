@@ -20,6 +20,7 @@ export function mo({ vo, duong, signal }) {
   let hetCan = false;
   let hetViec = false;
   let suaLich = false;
+  let lichTruoc = false; // bấm "Khai ngay" ở trang đầu: lịch đứng trên, dán CV để sau
   const oNut = h('div', { class: 'cum' });
   const oDk = h('section', { class: 'tam', 'aria-labelledby': 'td-dk' });
   const oThan = h('div', { class: 'cv-than' });
@@ -80,6 +81,7 @@ export function mo({ vo, duong, signal }) {
         ban(e.currentTarget, 'Đang lưu…', async () => {
           await dat('/api/cv/dieu-kien', { bat_dau_tu: bd.lay(), ngay_tuan: nt.lay(), so_thang: soThang, khu_vuc: kv.filter(([, i]) => i.checked).map(([v]) => v), con_sv_toi: sv.lay(), toan_thoi_gian: tg.lay() });
           suaLich = false;
+          lichTruoc = false;
           giuMau = false;
           await taiCv();
           bao('Đã lưu. Các tin được so lại theo lịch này.');
@@ -92,20 +94,21 @@ export function mo({ vo, duong, signal }) {
     const viec = viecCo();
     const can = d.can ?? [];
     // Cả màn chỉ có một nút xanh đậm: đang khai lịch thì đó là nút Lưu.
-    oDk.querySelector('.luu-lich')?.classList.toggle('chinh', viec.length > 0);
+    oDk.querySelector('.luu-lich')?.classList.toggle('chinh', viec.length > 0 || lichTruoc);
     thay(oNut, viec.length > 0 && [nut('Dán CV khác', () => hopNhap(), { bieu: 'tep' }), nut('Thêm việc đã làm', () => hopViec(null), { bieu: 'them', kieu: oDk.querySelector('.lich') ? 'chinh' : '' })]);
     oChuDau.hidden = !viec.length && !aiDoc; // lúc trống thì thẻ Dán CV đã nói rồi
     // Chưa có việc nào thì dán CV là bước đầu tiên; có rồi thì lịch đứng trên cùng.
     thay(oThan,
-      !viec.length && oBuocDau(),
+      !viec.length && !lichTruoc && oBuocDau(),
       oDk,
+      !viec.length && lichTruoc && oBuocDau(),
       can.length > 0 && veHoi(can),
       (can.length > 0 || viec.length > 0) && h('div', { class: 'cv-doi' }, veCan(can), veThieu(can)),
       viec.length > 0 && veViec(viec));
   }
   const oBuocDau = () => h('section', { class: 'tam cv-dau', 'aria-labelledby': 'td-dau' },
-    h('div', { class: 'cv-dau-chu' }, h('h2', { id: 'td-dau' }, 'Bắt đầu bằng cách dán CV'), h('p', {}, 'App đọc CV rồi tách thành từng việc bạn đã làm, bạn chọn đúng hay sai. Sau đó app biết tin nào hợp và bạn còn thiếu gì.'), !aiDoc && h('p', { class: 'nhat' }, 'CV nằm trên máy bạn, app không gửi nó đi đâu.')),
-    h('div', { class: 'cum' }, nut('Dán CV', () => hopNhap(), { kieu: 'chinh to', bieu: 'tep' }), nut('Tự ghi từng việc', () => hopViec(null), { kieu: 'nhe' })));
+    h('div', { class: 'cv-dau-chu' }, h('h2', { id: 'td-dau' }, lichTruoc ? 'Sau đó dán CV' : 'Bắt đầu bằng cách dán CV'), h('p', {}, 'App đọc CV rồi tách thành từng việc bạn đã làm, bạn chọn đúng hay sai. Sau đó app biết tin nào hợp và bạn còn thiếu gì.'), !aiDoc && h('p', { class: 'nhat' }, 'CV nằm trên máy bạn, app không gửi nó đi đâu.')),
+    h('div', { class: 'cum' }, nut('Dán CV', () => hopNhap(), { kieu: lichTruoc ? '' : 'chinh to', bieu: 'tep' }), nut('Tự ghi từng việc', () => hopViec(null), { kieu: 'nhe' })));
 
   async function datMuc(c, muc) {
     try {
@@ -252,11 +255,11 @@ export function mo({ vo, duong, signal }) {
   }
   function mauViec(v, knSan = []) {
     const f = { ten: nhap({ value: v?.ten ?? '', maxlength: 200, placeholder: 'ví dụ: Lập bảng theo dõi tồn kho cho đồ án' }), mo_ta: nhap({ rows: 3, value: v?.mo_ta ?? '' }), so_lieu: nhap({ value: v?.so_lieu ?? '', placeholder: 'ví dụ: 1.200 mã, 6 tháng dữ liệu' }), bang_chung: nhap({ value: v?.bang_chung ?? '', placeholder: 'tên tệp, link, trang trong báo cáo' }) };
-    const kieu = chonMot('Ai làm', KIEU, v?.kieu ?? 'tu_lam');
+    const kieu = chonMot('Ai làm', KIEU, v ? v.kieu : 'tu_lam');
     const chon = new Set([...(v?.ky_nang ?? []), ...knSan]);
     const el = h('div', { class: 'luoi' }, o('Việc đã làm', f.ten), o('Cụ thể bạn làm gì', f.mo_ta), h('div', { class: 'luoi hai' }, o('Con số', f.so_lieu, 'Chỉ ghi số có thật'), o('Mở ở đâu ra xem', f.bang_chung)), oDai('Ai làm', kieu.el, 'Ghi thật thì lúc phỏng vấn dễ kể'),
       chonKyNang(chon));
-    return { el, f, lay: () => ({ ten: f.ten.value.trim(), mo_ta: f.mo_ta.value.trim(), so_lieu: f.so_lieu.value.trim(), bang_chung: f.bang_chung.value.trim(), kieu: kieu.lay(), ky_nang: [...chon] }) };
+    return { el, f, lay: () => ({ ten: f.ten.value.trim(), mo_ta: f.mo_ta.value.trim(), so_lieu: f.so_lieu.value.trim(), bang_chung: f.bang_chung.value.trim(), kieu: kieu.lay() ?? 'chua_ro', ky_nang: [...chon] }) };
   }
   function hopViec(v, knSan = []) {
     const m = mauViec(v, knSan);
@@ -310,16 +313,19 @@ export function mo({ vo, duong, signal }) {
       const viec = r.viec.map((v) => ({ ...v, dung: null }));
       const kn = new Set(r.ky_nang ?? []);
       const ten = Object.fromEntries((d.danh_muc ?? []).map((k) => [k.id, k.ten]));
+      // Chưa bấm việc nào thì nút chính nghĩa là "đúng hết", đừng để người vội lưu mỗi kỹ năng mà mất việc.
+      const chuaBam = () => viec.length > 0 && viec.every((v) => v.dung === null);
+      const seLuu = () => (chuaBam() ? viec : viec.filter((v) => v.dung));
       const nutLuu = nut('', () => ban(nutLuu, 'Đang lưu…', async () => {
-        const giu = viec.filter((v) => v.dung);
+        const giu = seLuu();
         const r2 = await gui('/api/cv/luu-nhap', { viec: giu.map(({ dung, ...v }) => v), ky_nang: [...kn] });
         dong();
         await taiCv();
         bao(`Đã lưu ${r2.so_viec ?? giu.length} việc.${r2.bo_trung ? ` Bỏ qua ${r2.bo_trung} việc đã có sẵn.` : ''}`);
       }), { kieu: 'chinh' });
       const dem = () => {
-        const n = viec.filter((v) => v.dung).length;
-        nutLuu.textContent = n ? `Lưu ${n} việc` : kn.size ? 'Chỉ lưu kỹ năng' : 'Chưa chọn việc nào';
+        const n = seLuu().length;
+        nutLuu.textContent = chuaBam() ? `Đúng hết, lưu ${n} việc` : n ? `Lưu ${n} việc đã chọn` : kn.size ? 'Chỉ lưu kỹ năng' : 'Chưa chọn việc nào';
         nutLuu.disabled = !n && !kn.size;
       };
       const ds = h('ul', { class: 'nhap-ds' }, viec.map((v) => {
@@ -337,8 +343,8 @@ export function mo({ vo, duong, signal }) {
         return li;
       }));
       thay(than,
-        viec.length ? [h('div', { class: 'td-hang' }, h('p', {}, `Đọc được ${viec.length} việc. Việc nào đúng là của bạn?`), nut('Đúng hết', () => { ds.querySelectorAll('li').forEach((li, i) => { if (viec[i].dung !== true) li.querySelector('button').click(); }); })), ds] : h('p', {}, 'Không tách được việc nào. Thử dán lại từng đoạn, hoặc thêm tay từng việc.'),
-        kn.size > 0 && h('fieldset', {}, h('legend', { class: 'nhan' }, 'Kỹ năng thấy trong CV'), h('div', { class: 'cum thua' }, [...kn].map((k) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: true, onchange: (e) => { if (e.target.checked) kn.add(k); else kn.delete(k); dem(); } }), h('span', {}, ten[k] ?? k))))),
+        viec.length ? [h('p', {}, `Đọc được ${viec.length} việc. Đúng hết thì bấm nút xanh ở dưới. Có việc sai thì chọn từng việc.`), ds] : h('p', {}, 'Không tách được việc nào. Thử dán lại từng đoạn, hoặc thêm tay từng việc.'),
+        kn.size > 0 && h('fieldset', {}, h('legend', { class: 'nhan' }, 'Kỹ năng thấy trong CV'), h('p', { class: 'nho' }, 'Bỏ dấu tick ở thứ bạn chưa thật sự dùng.'), h('div', { class: 'cum thua' }, [...kn].map((k) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: true, onchange: (e) => { if (e.target.checked) kn.add(k); else kn.delete(k); dem(); } }), h('span', {}, ten[k] ?? k))))),
         r.bo_qua?.length > 0 && h('details', {}, h('summary', {}, `${r.bo_qua.length} dòng app bỏ qua`), h('ul', { class: 'nho' }, r.bo_qua.map((x) => h('li', {}, x)))));
       thay(chan, nutLuu, nut('Thôi', dong));
       dem();
@@ -350,6 +356,14 @@ export function mo({ vo, duong, signal }) {
     if (dd.hoi.dan && d) {
       history.replaceState(null, '', '#/cv');
       hopNhap();
+    }
+    if (dd.hoi.lich && d) {
+      history.replaceState(null, '', '#/cv');
+      suaLich = true;
+      lichTruoc = true;
+      veHet();
+      scrollTo(0, 0);
+      oDk.querySelector('input')?.focus({ preventScroll: true });
     }
     if (dd.hoi.them && d) {
       history.replaceState(null, '', '#/cv');

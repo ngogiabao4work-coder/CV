@@ -109,3 +109,10 @@ test('số liệu giữ đơn vị tiền, bỏ chữ nối; dấu [ ] và thờ
   assert.equal(v.so_lieu, '320 SKUs');
   assert.match(v.mo_ta, /Late 2025 – Present/);
 });
+
+test('Excel Solver cũng là Excel; CV không nói ai làm thì không tự gắn "tự làm"', () => {
+  const { viec } = nhapCv('PROJECTS\n- Used Excel Solver to schedule 12 trucks for a course project\n- Teamwork: built a warehouse layout with a team of 4');
+  assert.ok(viec[0].ky_nang.includes('excel') && viec[0].ky_nang.includes('toi_uu'), JSON.stringify(viec[0]));
+  assert.equal(viec[0].kieu, 'chua_ro');
+  assert.equal(viec[1].kieu, 'nhom');
+});

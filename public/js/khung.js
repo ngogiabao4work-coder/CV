@@ -226,7 +226,7 @@ export function thaXuong(nutMo, muc, { trai = false } = {}) {
 }
 
 /* ---------- Mảnh dùng chung ---------- */
-export const MUC = { co: 'có dùng thật', moi_hoc: 'mới học', chua_tung: 'còn thiếu', chua_hoi: 'chưa hỏi', tu_xet: 'bạn tự xét' };
+export const MUC = { co: 'đã có', moi_hoc: 'mới học', chua_tung: 'còn thiếu', chua_hoi: 'chưa hỏi', tu_xet: 'bạn tự xét' };
 const KET = { nen_nop: 'Nên nộp', hoi_them: 'Nộp, hỏi thêm', khoan: 'Khoan' };
 /** Nhãn ngắn trong danh sách, không được nói khác câu kết luận đầy đủ. */
 export function nhanKet(ket, cau) {
@@ -239,8 +239,8 @@ export const nhanTron = (chu, kieu = '', bieu = null) => h('span', { class: `nha
 /** Kết luận của một tin, dạng nhãn tròn. */
 export const nhanKetTron = (ket, cau) => (KET[ket] ? nhanTron(nhanKet(ket, cau), { nen_nop: 'tot', hoi_them: 'chu-y', khoan: 'im' }[ket]) : null);
 /** Hạn nộp bằng lời, dạng nhãn tròn: còn 3 ngày trở xuống thì đỏ, một tuần thì vàng cam. */
-export function hanTron(n) {
-  if (n === null || n === undefined) return nhanTron('Chưa rõ hạn', 'im');
+export function hanTron(n, toiKhiDu = false) {
+  if (n === null || n === undefined) return nhanTron(toiKhiDu ? 'Nhận tới khi đủ' : 'Chưa rõ hạn', 'im');
   if (n < 0) return nhanTron('Hết hạn', 'im');
   return nhanTron(n === 0 ? 'Hạn hôm nay' : `Còn ${n} ngày`, n <= 3 ? 'gap' : n <= 7 ? 'chu-y' : 'im');
 }
@@ -249,7 +249,7 @@ export const dau = (muc) => h('span', { class: `dau ${muc in MUC ? muc : 'chua_h
 export function dayDau(dem) {
   if (!dem?.bat_buoc) return null;
   const cac = [['co', dem.co], ['moi_hoc', dem.moi_hoc], ['chua_tung', dem.thieu], ['chua_hoi', dem.chua_hoi]].flatMap(([m, n]) => Array(Math.min(n || 0, 8)).fill(m));
-  const chu = `${dem.bat_buoc} yêu cầu bắt buộc: ${dem.co} có dùng thật, ${dem.moi_hoc} mới học, ${dem.thieu} thiếu, ${dem.chua_hoi} chưa hỏi`;
+  const chu = `${dem.bat_buoc} yêu cầu bắt buộc: ${dem.co} đã có, ${dem.moi_hoc} mới học, ${dem.thieu} thiếu, ${dem.chua_hoi} chưa hỏi`;
   return h('span', { class: 'day-dau', role: 'img', 'aria-label': chu, title: chu }, h('span', {}, cac.map((m) => h('i', { class: m }))), `Có ${dem.co + dem.moi_hoc}/${dem.bat_buoc} yêu cầu`);
 }
 export const o = (nhan, dieuKhien, phu) => h('label', { class: 'o' }, h('span', {}, nhan), dieuKhien, phu && h('span', { class: 'nho' }, phu));

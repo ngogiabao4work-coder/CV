@@ -88,8 +88,7 @@ try {
     await thay(/Đọc được \d+ việc/, hop());
     const chu = await hop().innerText();
     assert.ok(!/hu\.cau@example|0900 000 000/.test(chu.split('dòng app bỏ qua')[0]), 'email hoặc số điện thoại lọt vào việc đã làm');
-    await nut('Đúng hết', hop()).click();
-    await hop().getByRole('button', { name: /^Lưu \d+ việc/ }).click();
+    await hop().getByRole('button', { name: /^Đúng hết, lưu \d+ việc/ }).click();
     await thay(/Đã lưu \d+ việc/);
     assert.ok(await p.locator('.viec').count() >= 2, 'kho có dưới 2 việc');
   });
@@ -176,11 +175,17 @@ try {
     if (await con.count()) {
       await nut('Mở Gmail', hop()).click();
       await thay('chưa điền');
-      for (let i = 0; i < 12 && await con.count(); i++) {
-        await con.first().fill(`Điền ${i + 1}`);
-        await con.first().press('Enter');
+      await nut('Chép thư', hop()).click();
+      await thay(/Đã chép, nhưng còn \d+ chỗ/);
+      // Gõ từng phím rồi Tab sang ô kế: ô vừa điền phải còn nguyên và con trỏ phải nằm ở ô sau.
+      const n = await con.count();
+      await con.first().click();
+      for (let i = 0; i < n; i++) {
+        await p.keyboard.type(`Điền ${i + 1}`);
+        if (i + 1 < n) await p.keyboard.press('Tab');
       }
-      assert.equal(await con.count(), 0, 'điền rồi mà chỗ trống vẫn còn');
+      assert.deepEqual(await con.evaluateAll((ds) => ds.map((x) => x.value)), Array.from({ length: n }, (_, i) => `Điền ${i + 1}`), 'gõ ô sau làm mất chữ ở ô trước');
+      await thay('Đã điền đủ');
     }
     await nut('Chép thư', hop()).click();
     await thay('Đã chép thư');
@@ -223,14 +228,14 @@ try {
     await dong.getByRole('button', { name: /^Cập nhật kết quả/ }).click();
     await nut(/^Họ mời phỏng vấn/, hop()).click();
     await nut('Chưa có ngày hẹn', hop()).click();
-    await thay('Biết ngày hẹn thì ghi vào');
+    await thay(/mời bạn phỏng vấn/, p.locator('.viec-nay'));
     await p.locator('.bao').getByRole('button', { name: 'Ghi ngày hẹn' }).click();
     await hop().getByRole('textbox', { name: 'Ngày hẹn' }).fill('5/1');
     await hop().getByRole('textbox', { name: 'Ghi chú' }).fill('9 giờ, qua Teams');
     await nut('Lưu', hop()).click();
     await thay('05/01/2027', p.locator('.pv'));
     await thay('Sắp phỏng vấn');
-    assert.equal(await p.getByText('Biết ngày hẹn thì ghi vào').count(), 0, 'có ngày hẹn rồi mà còn nhắc ghi');
+    assert.equal(await p.getByText('mời bạn phỏng vấn').count(), 0, 'có ngày hẹn rồi mà còn nhắc ghi');
     await p.locator('.pv').getByRole('button', { name: /vào lịch$/ }).click();
     const tai = p.waitForEvent('download');
     await nut('Tải tệp lịch (iPhone, Outlook)').click();

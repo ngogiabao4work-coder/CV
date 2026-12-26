@@ -111,7 +111,7 @@ export function mo({ vo, duong, signal }) {
     } },
       h('strong', {}, t.tieu_de || 'Tin không có tiêu đề'),
       h('span', { class: 'the-noi' }, [t.cong_ty || 'Chưa rõ công ty', t.noi_lam].filter(Boolean).join(' · ')),
-      t.an ? h('span', { class: 'nho' }, t.ly_do_an) : h('span', { class: 'the-nhan' }, t.trang_thai === 'da_nop' ? nhanTron('Đã gửi', 'tot', 'dau') : [nhanKetTron(t.ket, t.cau), hanTron(t.con_ngay)]));
+      t.an ? h('span', { class: 'nho' }, t.ly_do_an) : h('span', { class: 'the-nhan' }, t.trang_thai === 'da_nop' ? nhanTron('Đã gửi', 'tot', 'dau') : [nhanKetTron(t.ket, t.cau), hanTron(t.con_ngay, t.toi_khi_du)]));
     return h('li', { class: nhieu?.has(t.id) && 'duoc-chon' }, nhieu && h('input', { type: 'checkbox', checked: nhieu.has(t.id), 'aria-label': `Chọn ${t.tieu_de}`, onchange: () => doiNhieu(t.id) }), nhan);
   };
   const chuaCoTin = () => daTai && !ds.length && !q.q && !Object.values(dem).some(Boolean);

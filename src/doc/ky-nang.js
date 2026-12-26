@@ -217,6 +217,7 @@ export function timTrongCau(chu, g = gap(chu)) {
 export function timKyNang(chu) {
   const co = new Set();
   for (const d of String(chu ?? '').normalize('NFC').split('\n')) for (const k of timTrongCau(d)) co.add(k.id);
+  if (co.has('toi_uu') && /excel\s+solver/i.test(chu)) co.add('excel'); // Solver nằm trong Excel, dùng nó là có dùng Excel
   return [...co];
 }
 

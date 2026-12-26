@@ -41,6 +41,7 @@ dialog::backdrop { background: rgb(18 45 90 / .38); }
 .bao button:hover { background: rgb(255 255 255 / .28); }
 .bao button.dong { background: none; padding: 6px; display: grid; place-items: center; }
 .bao :focus-visible { outline-color: #fff; }
+html { scroll-padding-bottom: 110px; } /* chừa chỗ cho thông báo, đừng để nó đè dòng vừa sửa */
 dialog .bao { top: 12px; bottom: auto; } /* đừng che nút ở chân hộp thoại */
 
 /* Thực đơn nhỏ */
@@ -65,7 +66,12 @@ dialog .bao { top: 12px; bottom: auto; } /* đừng che nút ở chân hộp tho
   .tab { position: fixed; inset: auto 0 0; z-index: 30; background: var(--to); border-top: 1px solid var(--ke); display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 5px 6px calc(5px + env(safe-area-inset-bottom)); }
   .tab a { flex-direction: column; justify-content: center; gap: 2px; padding: 6px 2px; min-height: 54px; font-size: 12px; position: relative; }
   .tab .so { position: absolute; top: 2px; left: calc(50% + 6px); font-size: 11px; line-height: 17px; min-width: 17px; padding: 0 5px; }
-  .bao { bottom: 82px; }
+  html { scroll-padding-bottom: 220px; }
+  body:has(.bao) { padding-bottom: 220px; }
+  .bao { bottom: 82px; flex-wrap: wrap; width: calc(100vw - 32px); }
+  .bao > span { flex: 1 1 calc(100% - 60px); }
+  .bao button.dong { order: 1; }
+  .bao button:not(.dong) { order: 2; min-height: 40px; }
   .trang { padding-top: 20px; }
   .ht-dau, .ht-than, .ht-chan { padding-inline: 16px; }
   .tam { padding: 16px; }

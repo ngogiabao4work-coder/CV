@@ -77,3 +77,22 @@ test('ẩn danh: SĐT, email, link, MSSV, ngày sinh, địa chỉ, họ tên vi
   }
   assert.equal(anDanh('Tính tồn kho an toàn 98% cho 1.200 mã'), 'Tính tồn kho an toàn 98% cho 1.200 mã');
 });
+
+test('"3-4 buổi" không bị nói chắc thành số ngày; điều chưa rõ nằm trong khung kết luận', async (t) => {
+  const { ok, xem } = await dung(t);
+  await ok('PUT', '/api/cv/ky-nang/excel', { muc: 'co' });
+  const chu = (k) => k.dieu_kien.find((d) => d.ten === 'Số ngày mỗi tuần');
+  assert.equal(chu(await xem(tin(['Excel'], 'Thời gian: 3-4 buổi/tuần'))).ket, 'dat', 'đi được 6 ngày thì rải kiểu nào cũng vừa');
+  await ok('PUT', '/api/cv/dieu-kien', { ...DK, ngay_tuan: 3 });
+  const k = await xem(tin(['Excel'], 'Lịch làm: 3-4 buổi/tuần, linh động'));
+  assert.equal(chu(k).ket, 'chua_ro', chu(k).chu);
+  assert.match(chu(k).chu, /3-4 buổi/);
+  assert.ok(k.ly_do.some((x) => /^Chưa rõ: tin cần 3-4 buổi/.test(x)), JSON.stringify(k.ly_do));
+});
+
+test('thư tiếng Anh ghi ngày bằng chữ', async (t) => {
+  const { ok } = await dung(t);
+  const { id } = await ok('POST', '/api/tin/dan', { chu: 'Hu Cau Beverages Company\nSupply Chain Intern\nWe are looking for an intern to support our planning team.\nRequirements:\n- Good command of Excel\n- Able to work with the warehouse team every week\nSend your CV to hr@example.com' });
+  const a = await ok('POST', `/api/duyet/${id}/thu`, {});
+  assert.match(a.noi_dung, /from 4 January 2027/);
+});

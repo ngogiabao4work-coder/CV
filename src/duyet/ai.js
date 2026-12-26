@@ -16,7 +16,7 @@ const MUC = { co: 'có dùng', moi_hoc: 'mới học', chua_tung: 'chưa từng'
 export function khoGuiDi(kho, viec = kho.viec) {
   const v = viec.slice(0, 40).flatMap((x) => {
     const chu = [x.ten, x.mo_ta, x.so_lieu && `Số liệu: ${x.so_lieu}`].filter(Boolean).map((s) => cat(anDanh(s).replace(/\s*\n\s*/g, '; '), 700)).join(' | ');
-    return conRiengTu(chu) ? [] : [{ id: x.id, dong: `[v${x.id}] ${chu} (${KIEU[x.kieu]}${x.ky_nang.length ? `; kỹ năng: ${x.ky_nang.map(tenKyNang).join(', ')}` : ''})` }];
+    return conRiengTu(chu) ? [] : [{ id: x.id, dong: `[v${x.id}] ${chu} (${KIEU[x.kieu] ?? 'chưa ghi ai làm'}${x.ky_nang.length ? `; kỹ năng: ${x.ky_nang.map(tenKyNang).join(', ')}` : ''})` }];
   });
   const kn = [...kho.ky_nang].filter(([, k]) => k.muc).map(([id, k]) => `${tenKyNang(id)}: ${MUC[k.muc]}`);
   return { ids: new Set(v.map((x) => x.id)), viec: v.map((x) => x.dong).join('\n') || '(chưa có việc nào)', ky_nang: kn.join('; ') || '(chưa khai)' };

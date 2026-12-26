@@ -112,7 +112,7 @@ const KHONG_PHAI_KY = /kinh nghiem|experience|thu viec|probation|bao hiem|luong 
 const LA_KY = /thuc tap|intern|cam ket|commit|thoi gian|duration|period|hop dong|contract|toi thieu|it nhat|at least|minimum|lam viec|full[ -]?time|toan thoi gian|part|ky han|thoi han|available|availability|lien tuc|theo hoc|program|chuong trinh|tro len|keo dai|theo (?:duoc|du)|gan bo|dong hanh|\bstay|\blasts?\b|months? long|placement|rotation|with us|di lam|(?:full|ca|tron) ky|\blam (?:duoc|du|nua|trong|khoang|\d)|di duoc|di (?:lam )?duoc/;
 
 function docThoiGian(cau, neo, tieuDe) {
-  const r = { so_thang: null, ngay_tuan: null, toan_thoi_gian: null, bat_dau: null, chu: null };
+  const r = { so_thang: null, ngay_tuan: null, buoi_tuan: null, toan_thoi_gian: null, bat_dau: null, chu: null };
   const goc = [];
   const ghi = (c, doan) => {
     if (!goc.some((x) => x.goc === c.goc)) goc.push({ goc: c.goc, chu: doan });
@@ -172,6 +172,7 @@ function docThoiGian(cau, neo, tieuDe) {
         if (buoi) n = Math.ceil(n / 2);
         if (!n || n > 7) continue;
         r.ngay_tuan = Math.max(1, n);
+        if (buoi) r.buoi_tuan = b ? [Math.min(a, b), Math.max(a, b)] : [a, a]; // một buổi là nửa ngày, nhưng họ có thể rải ra nhiều ngày
         ghi(c, m[0]);
         break;
       }
@@ -463,6 +464,19 @@ function docDauTin(cau, meta) {
     const c = cau.find((x) => /^(?:tong )?(?:cong ty|cty) (?:tnhh|co phan|cp|trach nhiem|mtv)\s/.test(x.gap) && x.gap.length < 100 && !/[!?]$/.test(x.gap) && x.muc !== 'yeu_cau');
     const ten = c && tachTen(c.chu, 0, { phapNhan: true });
     if (ten && ten.length > 14) Object.assign(ra, { cong_ty: ten, goc_cong_ty: c.goc });
+  }
+  if (!ra.cong_ty) {
+    // "Supply Chain Intern - Hu Cau Beverages Vietnam": vế sau chỉ nhận khi trông rõ là tên công ty, không phải nơi làm.
+    for (const c of nguon.slice(0, 2)) {
+      const m = /^(.{3,90}?)\s[-–—|]\s([^-–—|,()]{4,70})$/.exec(c.chu.trim());
+      if (!m) continue;
+      const g = gap(m[2]);
+      if (!LA_TT.test(gap(m[1])) || LA_TT.test(g) || g.split(' ').length < 2) continue;
+      if (!/\b(?:vietnam|viet nam|vn|group|corp(?:oration)?|company|co\.?|ltd|jsc|holdings?|logistics|cong ty|cty|tap doan)\b/.test(g)) continue;
+      if (/ho chi minh|ha noi|hanoi|hcm|sai ?gon|da nang|binh duong|dong nai|quan \d|district|\b(?:in|at|tai|o|for)\b|salary|luong|thang|full|part/.test(g)) continue;
+      Object.assign(ra, { cong_ty: m[2].trim(), goc_cong_ty: c.goc });
+      break;
+    }
   }
   if (ra.cong_ty && !chotCongTy(ra.cong_ty)) ra.cong_ty = null; // chữ vừa nhặt không phải tên thì tìm tiếp trong câu văn
   if (!ra.cong_ty) {
@@ -781,7 +795,7 @@ export function apGoiY(p, goiY, homNay) {
     }
   }
   if (Number.isFinite(so_thang) && so_thang > 0 && so_thang <= 24) p.thoi_gian.so_thang = so_thang;
-  if (Number.isInteger(ngay_tuan) && ngay_tuan >= 1 && ngay_tuan <= 7) p.thoi_gian.ngay_tuan = ngay_tuan;
+  if (Number.isInteger(ngay_tuan) && ngay_tuan >= 1 && ngay_tuan <= 7) Object.assign(p.thoi_gian, { ngay_tuan, buoi_tuan: null });
   if (typeof toan_thoi_gian === 'boolean') p.thoi_gian.toan_thoi_gian = toan_thoi_gian;
   if (typeof bat_dau === 'string' && (ngayHopLe(bat_dau) || /^20\d{2}-(?:0[1-9]|1[0-2])$/.test(bat_dau))) p.thoi_gian.bat_dau = bat_dau;
   if (typeof tro_cap === 'string' && sach(tro_cap)) {

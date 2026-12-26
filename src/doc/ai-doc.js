@@ -108,7 +108,7 @@ export function ghepAi(ai, luat, chuGoc, { dangNgay = null, homNay, doan = ['con
     const so = new Set((g.match(/\d+/g) ?? []).map(Number));
     const coSo = (n) => typeof n === 'number' && (so.has(n) || /\b(?:mot|hai|ba|bon|nam|sau|one|two|three|four|five|six|twelve)\b/.test(g));
     if (coSo(o.so_thang)) p.thoi_gian.so_thang = o.so_thang;
-    if (coSo(o.ngay_tuan)) p.thoi_gian.ngay_tuan = o.ngay_tuan;
+    if (coSo(o.ngay_tuan) && !/buoi|session/.test(g)) Object.assign(p.thoi_gian, { ngay_tuan: o.ngay_tuan, buoi_tuan: null }); // "3-4 buổi" không phải 3-4 ngày
     if (typeof o.toan_thoi_gian === 'boolean' && (/full|part|toan|ban thoi gian/.test(g) || (luat.thoi_gian.toan_thoi_gian === null && /ngay|\bgio\b|\bca\b|\bthu\b|tuan|days?\b|hours?|weeks?|shift|office/.test(g)))) p.thoi_gian.toan_thoi_gian = o.toan_thoi_gian;
     p.thoi_gian.chu = goc;
     p.goc.thoi_gian = goc;

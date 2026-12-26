@@ -21,4 +21,7 @@ export function congNgay(ngay, n) {
 /** Số ngày từ a tới b (b trừ a). */
 export const cachNgay = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
 
+/** "4 January 2027", cho thư tiếng Anh: 04/01 thì người đọc không biết ngày hay tháng trước. */
+const THANG_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const ngayEn = (s) => (ngayHopLe(s) ? `${Number(s.slice(8))} ${THANG_EN[Number(s.slice(5, 7)) - 1]} ${s.slice(0, 4)}` : '');
 export const hienNgay = (s) => (ngayHopLe(s) ? s.split('-').reverse().join('/') : '');

@@ -49,19 +49,33 @@ export function moHomNay(app, don) {
       .sort((a, b) => (a.hoi_lai_ngay < b.hoi_lai_ngay ? -1 : a.hoi_lai_ngay > b.hoi_lai_ngay ? 1 : a.id - b.id));
     const sap_phong_van = ds
       .filter((d) => d.trang_thai === 'phong_van')
-      .flatMap((d) => d.su_kien.filter((s) => s.loai === 'phong_van' && s.ngay >= nay).map((s) => ({ don_id: d.id, su_kien_id: s.id, cong_ty: d.cong_ty, vi_tri: d.vi_tri, ngay: s.ngay, con_ngay: cachNgay(nay, s.ngay), ghi_chu: s.ghi_chu })))
-      .sort((a, b) => a.con_ngay - b.con_ngay);
+      .flatMap((d) => d.su_kien.filter((s) => s.loai === 'phong_van' && s.ngay >= nay).map((s) => ({ don_id: d.id, tin_id: d.tin_id, su_kien_id: s.id, chua_hen: s.ngay === nay && !s.ghi_chu && d.tra_loi_ngay === s.ngay, cong_ty: d.cong_ty, vi_tri: d.vi_tri, ngay: s.ngay, con_ngay: cachNgay(nay, s.ngay), ghi_chu: s.ghi_chu })))
+      // Bấm "họ mời" mà chưa có ngày hẹn thì mốc mang ngày hôm nay (chua_hen). Đã có ngày hẹn thật thì bỏ mốc đó.
+      .filter((p, _, het) => !p.chua_hen || !het.some((x) => x.don_id === p.don_id && !x.chua_hen))
+      .sort((a, b) => b.chua_hen - a.chua_hen || a.con_ngay - b.con_ngay);
     const k = kho(ds);
 
     const viecTin = (t, loai, mo_ta, nut) => ({ loai, tieu_de: tenTin(t), mo_ta, tin_id: t.id, nut });
-    const chuHan = (t) => (t.han_nop ? `Hạn ${hienNgay(t.han_nop)}, ${conMay(t.con_ngay)}${t.han_xac_nhan ? '' : ' (hạn này bạn chưa xác nhận)'}.` : t.han_chua_ro ? 'Tin có nhắc một ngày mà app chưa chắc là hạn nộp, bạn xem lại.' : 'Tin không ghi hạn nộp.');
+    const chuHan = (t) => (t.han_nop ? `Hạn ${hienNgay(t.han_nop)}, ${conMay(t.con_ngay)}${t.han_xac_nhan ? '' : ' (hạn này bạn chưa xác nhận)'}.` : t.toi_khi_du ? 'Tin nhận tới khi đủ người.' : t.han_chua_ro ? 'Tin có nhắc một ngày mà app chưa chắc là hạn nộp, bạn xem lại.' : 'Tin không ghi hạn nộp.');
 
     function chon() {
       if (!khaiDieuKien(app.caiDat.lay('dieu_kien'))) return { loai: 'khai', tieu_de: 'Khai điều kiện đi làm', mo_ta: 'Đi làm được từ khi nào, mấy ngày một tuần, mấy tháng, ở đâu. Có những thứ này app mới biết tin nào hợp.', nut: 'Khai ngay' };
       if (!q.coViec.get()) return { loai: 'khai', tieu_de: 'Thêm việc bạn đã làm', mo_ta: 'Dán CV vào là app tách thành từng việc để bạn chọn đúng hay sai.', nut: 'Dán CV' };
 
+      const pv = (toi) => {
+        const p = sap_phong_van.find((x) => !x.chua_hen && x.con_ngay <= toi);
+        return p && { loai: 'phong_van', tieu_de: `Chuẩn bị phỏng vấn ${p.cong_ty}`, mo_ta: `Hẹn ${hienNgay(p.ngay)}, ${p.con_ngay === 0 ? 'là hôm nay' : conMay(p.con_ngay)}. ${p.ghi_chu ? `${p.ghi_chu}. ` : ''}Đọc lại tin và mấy việc bạn đã làm có liên quan.`, don_id: p.don_id, ...(p.tin_id ? { tin_id: p.tin_id } : {}), nut: p.tin_id ? 'Đọc lại tin' : null };
+      };
+      const moi = sap_phong_van.find((p) => p.chua_hen);
+      if (moi) return { loai: 'phong_van', tieu_de: `${moi.cong_ty} mời bạn phỏng vấn`, mo_ta: 'Trả lời họ để chốt ngày, rồi ghi ngày hẹn vào đây để app nhắc.', don_id: moi.don_id, chua_hen: true, nut: 'Ghi ngày hẹn' };
+      const ganPv = pv(1);
+      if (ganPv) return ganPv;
+
       const gap = seNop.filter((t) => t.han_nop && t.con_ngay <= 3).sort(theoHan)[0];
       if (gap) return viecTin(gap, 'nop', `${chuHan(gap)} ${gap.cau ?? ''}`.trim(), 'Mở để nộp');
+
+      const sapPv = pv(3);
+      if (sapPv) return sapPv;
 
       const h = hoi_lai[0];
       if (h) return { loai: 'hoi_lai', tieu_de: `Hỏi lại ${h.cong_ty}`, mo_ta: `Gửi ngày ${hienNgay(h.gui_ngay)}, ${cachNgay(h.gui_ngay, nay)} ngày rồi chưa thấy trả lời.`, don_id: h.id, ...(h.tin_id ? { tin_id: h.tin_id } : {}), nut: 'Mở để hỏi lại' };

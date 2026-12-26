@@ -1,6 +1,6 @@
 // So một tin với kho của người dùng, bằng luật. Không chấm phần trăm: chỉ nói vướng gì, có gì, thiếu gì.
 import { bam } from '../loi/chu.js';
-import { congNgay, hienNgay, ngayHopLe } from '../loi/ngay.js';
+import { congNgay, hienNgay, ngayEn, ngayHopLe } from '../loi/ngay.js';
 import { kyNang, tenKyNang, tenThap } from '../doc/ky-nang.js';
 import { TEN_VUNG } from '../doc/vung.js';
 
@@ -63,9 +63,11 @@ function xetDieuKien(tin, p, dk, nay) {
 
   const n = t.ngay_tuan ?? (t.toan_thoi_gian ? 5 : null);
   if (n) {
-    const canChu = t.ngay_tuan ? `${so(n)} ngày mỗi tuần` : 'người làm toàn thời gian';
+    const [it, nhieu] = t.buoi_tuan ?? [];
+    const canChu = it ? `${it === nhieu ? it : `${it}-${nhieu}`} buổi mỗi tuần` : t.ngay_tuan ? `${so(n)} ngày mỗi tuần` : 'người làm toàn thời gian';
     if (!dk.ngay_tuan) them('Số ngày mỗi tuần', 'chua_ro', `Tin cần ${canChu}. Bạn chưa khai đi làm được mấy ngày.`, p.goc.thoi_gian);
     else if (dk.ngay_tuan < Math.floor(n)) them('Số ngày mỗi tuần', 'vuong', `Tin cần ${canChu}, bạn khai ${dk.ngay_tuan} ngày.`, p.goc.thoi_gian, { muc: 'mem', hoi: en ? `I can work ${dk.ngay_tuan} days per week. Would that be possible for this position?` : `Dạ em đi làm được ${dk.ngay_tuan} ngày mỗi tuần, vị trí này có sắp xếp được không ạ?` });
+    else if (it && dk.ngay_tuan < nhieu) them('Số ngày mỗi tuần', 'chua_ro', `Tin cần ${canChu}, có thể gom lại hoặc rải ra nhiều ngày. Bạn đi được ${dk.ngay_tuan} ngày, nên hỏi họ xếp buổi ra sao.`, p.goc.thoi_gian, { hoi: en ? `The posting mentions ${it === nhieu ? it : `${it}-${nhieu}`} sessions per week. How many days would that be?` : `Dạ ${canChu} thì xếp vào mấy ngày ạ? Em đi làm được ${dk.ngay_tuan} ngày mỗi tuần.` });
     else them('Số ngày mỗi tuần', 'dat', `Tin cần ${canChu}, bạn đi được ${dk.ngay_tuan} ngày.`, p.goc.thoi_gian);
   }
   if (t.toan_thoi_gian === true && dk.toan_thoi_gian === false) them('Làm cả ngày', 'vuong', 'Tin cần làm cả ngày, bạn khai chỉ làm được nửa ngày.', p.goc.thoi_gian, { muc: 'mem', hoi: en ? 'I am available for half days. Is a part-time schedule possible?' : 'Dạ em chỉ sắp xếp được nửa ngày, bên mình có nhận làm bán thời gian không ạ?' });
@@ -76,7 +78,7 @@ function xetDieuKien(tin, p, dk, nay) {
   }
   if (t.bat_dau) {
     const muon = dk.bat_dau_tu;
-    const hoiBd = muon && (en ? `I can start from ${muon}. Would that work for your team?` : `Dạ em bắt đầu được từ ngày ${hienNgay(muon)}, như vậy có kịp không ạ?`);
+    const hoiBd = muon && (en ? `I can start from ${ngayEn(muon)}. Would that work for your team?` : `Dạ em bắt đầu được từ ngày ${hienNgay(muon)}, như vậy có kịp không ạ?`);
     if (!muon) them('Ngày bắt đầu', 'chua_ro', `${bdTin ? `Tin ghi bắt đầu ${hienBd(bdTin)}` : 'Tin cần người vào sớm'}. Bạn chưa khai đi làm được từ khi nào.`, p.goc.thoi_gian);
     else if (!bdTin) {
       if (muon > congNgay(nay, 30)) them('Ngày bắt đầu', 'vuong', `Tin cần người vào sớm, bạn khai từ ${hienNgay(muon)}.`, p.goc.thoi_gian, { muc: 'mem', hoi: hoiBd });
@@ -170,6 +172,8 @@ export function ketLuan(tin, kho, nay, { ghiDe = null, bang = 'luat' } = {}) {
   else cau = `${chuaBiet ? 'Trả lời vài câu trước đã' : 'Cân nhắc rồi nộp'}. ${cauKn}.`;
 
   const ly_do = [...cung.slice(1), ...(ket === 'khoan' ? mem : mem.slice(1))].map((d) => d.chu);
+  // Điều còn chưa rõ phải nằm ngay trong khung kết luận, không để người đọc cuộn xuống mới biết.
+  if (ket !== 'khoan') ly_do.push(...dk.filter((d) => d.ket === 'chua_ro' && !mem.includes(d)).slice(0, 3).map((d) => `Chưa rõ: ${giuaCau(d.chu)}.`));
   if (dem.bat_buoc && !cau.includes(cauKn)) ly_do.push(`${cauKn}.`);
   const them = tot.filter((x) => x.muc === 'co' || x.muc === 'moi_hoc').map((x) => x.ten);
   if (them.length) ly_do.push(`Có ${noi(them)}, tin ghi là ưu tiên.`);
@@ -177,7 +181,7 @@ export function ketLuan(tin, kho, nay, { ghiDe = null, bang = 'luat' } = {}) {
   if (chuaCo.length && ket !== 'khoan') ly_do.push(`Bạn có ${noi(chuaCo)} nhưng chưa ghi việc nào có dùng tới.`);
 
   const en = p.ngon_ngu === 'en';
-  const cau_hoi = mem.map((d) => d.hoi).filter(Boolean);
+  const cau_hoi = dk.filter((d) => d.muc === 'mem' || d.ket === 'chua_ro').map((d) => d.hoi).filter(Boolean);
   if (ket !== 'khoan') {
     if (!p.noi_lam.vung.length && !p.noi_lam.chu) cau_hoi.push(en ? 'Where is the workplace for this position?' : 'Dạ cho em hỏi vị trí này làm ở đâu ạ?');
     if (!p.thoi_gian.ngay_tuan && p.thoi_gian.toan_thoi_gian === null) cau_hoi.push(en ? 'How many days per week are interns expected to work?' : 'Dạ vị trí này cần đi làm mấy ngày mỗi tuần ạ?');

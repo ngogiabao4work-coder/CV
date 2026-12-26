@@ -122,3 +122,10 @@ Khoa: `src/gom`, `src/ai`, `*.bat`. An: `src/doc`, `src/cv`, `src/duyet`. Vy: `p
 - **Ghép AI**: người dùng sửa tay > nguồn cho sẵn > AI (chữ phải có thật trong tin) > luật đoán.
 - **Chép cả trang**: phần sau tiêu đề "Việc làm tương tự" bị bỏ khi đọc, chữ gốc vẫn lưu đủ.
 - **Nạp lại dữ liệu**: nguồn hộp thư luôn bị tắt, chờ người dùng xem lại địa chỉ rồi tự bật.
+
+## Giao diện
+Xanh dương và trắng, chỉ có nền sáng. Nghĩa của từng màu và mọi biến ghi ở đầu `public/css/nen.css`; mỗi màn có tệp css riêng `man-<tên>.css`.
+- Mỗi màn trả lời một câu hỏi và có một nút chính. Việc hiếm nằm trong thực đơn ba chấm, phần dài gấp lại.
+- Nội dung nằm trong thẻ trắng (`.tam`). Trạng thái là nhãn tròn có chữ (`nhanTron`, `nhanKetTron`, `hanTron`), không dùng ký hiệu phải tra nghĩa.
+- Trên màn hình gọi là "trang", trong mã và API là `nguon`; "việc đã làm" trong mã là kho `viec`.
+- Phông Be Vietnam Pro nằm sẵn trong `public/phong`, không tải từ mạng.

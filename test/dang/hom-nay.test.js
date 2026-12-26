@@ -120,3 +120,26 @@ test('lịch phỏng vấn sắp tới hiện ở Hôm nay, qua rồi thì hết
   datNgay('2026-12-29');
   assert.equal((await xem()).sap_phong_van.length, 0);
 });
+
+test('được mời phỏng vấn thì đó là việc chính, trước mọi tin khác', async (t) => {
+  const { ok, xem, tin } = await dung(t);
+  tin({ trang_thai: 'se_nop', han_nop: '2026-12-27' });
+  const { don } = await ok('POST', '/api/don', { cong_ty: 'A' });
+  await ok('PATCH', `/api/don/${don.id}`, { trang_thai: 'phong_van' });
+  const a = await xem();
+  assert.deepEqual([a.viec_chinh.loai, a.viec_chinh.chua_hen, a.viec_chinh.don_id], ['phong_van', true, don.id]);
+  await ok('POST', `/api/don/${don.id}/su-kien`, { loai: 'phong_van', ngay: '2026-12-26', ghi_chu: '9 giờ' });
+  const b = await xem();
+  assert.equal(b.sap_phong_van.length, 1, 'có ngày hẹn thật thì mốc mời hôm nay phải mất');
+  assert.match(b.viec_chinh.tieu_de, /Chuẩn bị phỏng vấn A/);
+  assert.match(b.viec_chinh.mo_ta, /26\/12\/2026.*9 giờ/);
+});
+
+test('phỏng vấn còn 3 ngày nhường chỗ cho tin hết hạn hôm nay', async (t) => {
+  const { ok, xem, tin } = await dung(t);
+  const { don } = await ok('POST', '/api/don', { cong_ty: 'A' });
+  await ok('POST', `/api/don/${don.id}/su-kien`, { loai: 'phong_van', ngay: '2026-12-28', ghi_chu: '9 giờ' });
+  assert.equal((await xem()).viec_chinh.loai, 'phong_van');
+  const gap = tin({ trang_thai: 'se_nop', han_nop: '2026-12-25' });
+  assert.equal((await xem()).viec_chinh.tin_id, gap);
+});

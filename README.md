@@ -25,20 +25,20 @@ Cửa sổ đen là app. Đóng nó là tắt app. Bấm đúp lần nữa khi a
 
 Mac hoặc Linux: vào thư mục app rồi chạy `npm start`.
 
-**Muốn đọc TopCV, JobsGO, 123job, nhóm Facebook** thì bấm đúp thêm **`Cai-them-Chrome.bat`** một lần. Các nguồn khác không cần bước này.
+**Muốn đọc TopCV, JobsGO, 123job, nhóm Facebook** thì bấm đúp thêm **`Cai-them-Chrome.bat`** một lần. Các trang khác không cần bước này.
 
 ## Lần đầu dùng (khoảng 10 phút)
 
-1. **CV → khai điều kiện đi làm**: từ ngày nào, mấy ngày một tuần, mấy tháng, ở đâu.
-2. **CV → Dán CV hoặc thả .docx**. App tách ra từng việc, bạn bấm đúng hay sai. CV dạng PDF thì mở ra, chép chữ rồi dán.
+1. **CV → dán CV** (chữ hoặc tệp .docx). App tách ra từng việc, bạn bấm đúng hay sai. CV dạng PDF thì mở ra, chép chữ rồi dán.
+2. **CV → Lịch của bạn**: đi làm từ ngày nào, mấy ngày một tuần, mấy tháng, ở đâu.
 3. **Gom → Gom ngay**. Lượt đầu mất khoảng 10 phút vì app đi chậm như người đọc. Bạn làm việc khác trong lúc chờ.
 4. **Duyệt**: xem từng tin, bấm `S` (sẽ nộp), `G` (giữ), `B` (bỏ).
 
 Những ngày sau chỉ cần mở app và làm **một việc** ghi trên đầu màn Đăng.
 
-## Nguồn tin
+## App tìm tin ở đâu
 
-| Nguồn | Cách lấy | Ghi chú |
+| Trang | Cách lấy | Ghi chú |
 |---|---|---|
 | YBox, CareerViet, VietnamWorks, CareerLink | Đọc thẳng | Bật sẵn |
 | Bosch, Avery Dennison, SGS, Grab, Flexport, Lalamove... | Trang tuyển dụng của công ty | Bật sẵn, thêm công ty khác được |
@@ -48,7 +48,7 @@ Những ngày sau chỉ cần mở app và làm **một việc** ghi trên đầ
 | Trang bất kỳ | Dán link trang danh sách việc | Được khi trang có ghi dữ liệu việc làm theo chuẩn chung |
 | Dán tay | Dán chữ, ảnh chụp, hoặc nút trên thanh dấu trang | Đọc ảnh cần AI |
 
-App đi chậm, cách ít nhất 3 giây một lần và có giới hạn số trang. **Trang nào chặn, hiện captcha hay đòi đăng nhập thì app dừng nguồn đó và báo bạn**, không tìm cách vượt. Bạn chịu trách nhiệm với điều khoản của những trang mình bật.
+App đi chậm, cách ít nhất 3 giây một lần và có giới hạn số trang. **Trang nào chặn, hiện captcha hay đòi đăng nhập thì app dừng ở trang đó và báo bạn**, không tìm cách vượt. Bạn chịu trách nhiệm với điều khoản của những trang mình bật.
 
 ## AI
 
@@ -78,7 +78,7 @@ Hai mức riêng nhau: AI đọc **tin tuyển** (chữ công khai), và AI đ�
 | "Máy chưa có Node.js" | Cài Node rồi mở lại tệp .bat |
 | "Cổng 4180 đang bị chương trình khác dùng" | Mở cửa sổ lệnh trong thư mục app, gõ `set RADAR_CONG=4190` rồi `Chay-Radar.bat` |
 | Nguồn ghi "Bị chặn, đã dừng" | Để vài giờ, hoặc bấm Mở Chrome rồi tự qua bước kiểm tra |
-| Nguồn chạy tốt mà nhiều lượt liền 0 tin | Trang có thể đã đổi giao diện, bộ đọc cần sửa trong `src/gom/nguon` |
+| Một trang chạy tốt mà nhiều lượt liền 0 tin | Trang có thể đã đổi giao diện, bộ đọc cần sửa trong `src/gom/nguon` |
 | App báo lỗi lạ | Xem `data/nhat-ky.log` |
 
 ## Cho người sửa mã

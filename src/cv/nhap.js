@@ -121,7 +121,7 @@ export function nhapCv(chuTho) {
       mo_ta: cat([t.length < khongLink.replace(/[.;,]$/, '').length ? khongLink : '', kem].filter(Boolean).join('\n'), 1500),
       so_lieu: cat(laySoLieu(khongLink), 300),
       bang_chung: link ?? '',
-      kieu: CO_AI.test(g) ? 'ai_ho_tro' : NHOM.test(g) ? 'nhom' : 'tu_lam',
+      kieu: CO_AI.test(g) ? 'ai_ho_tro' : NHOM.test(g) ? 'nhom' : 'chua_ro',
       ky_nang: k,
     });
     for (const id of k) kn.add(id);

@@ -8,7 +8,7 @@ export const PHIEU_TRONG = () => ({
   la_thuc_tap: null, cong_ty: null, vi_tri: null, ngon_ngu: 'vi',
   noi_lam: { chu: null, vung: [] },
   han_nop: { ngay: null, kieu: 'khong_ghi', chu: null },
-  thoi_gian: { so_thang: null, ngay_tuan: null, toan_thoi_gian: null, bat_dau: null, chu: null },
+  thoi_gian: { so_thang: null, ngay_tuan: null, buoi_tuan: null, toan_thoi_gian: null, bat_dau: null, chu: null },
   sinh_vien: { con_sv: null, chu: null },
   tro_cap: { chu: null },
   cach_nop: { email: null, link: null, tieu_de_thu: null, chu: null },
@@ -39,7 +39,8 @@ export function chuanPhieu(o) {
   p.han_nop = { ngay, kieu: ngay ? (h.kieu === 'suy_nam' ? 'suy_nam' : 'ro') : h.kieu === 'toi_khi_du' ? 'toi_khi_du' : 'khong_ghi', chu: chuoi(h.chu, 160) };
   const t = o.thoi_gian ?? {};
   const bd = typeof t.bat_dau === 'string' && (ngayHopLe(t.bat_dau) || /^20\d{2}-(?:0[1-9]|1[0-2])$/.test(t.bat_dau) || t.bat_dau === 'som_nhat') ? t.bat_dau : null;
-  p.thoi_gian = { so_thang: soTrong(t.so_thang, 0.5, 36), ngay_tuan: soTrong(t.ngay_tuan, 1, 7), toan_thoi_gian: batKy(t.toan_thoi_gian), bat_dau: bd, chu: chuoi(t.chu, 300) };
+  const buoi = Array.isArray(t.buoi_tuan) && t.buoi_tuan.length === 2 && t.buoi_tuan.every((n) => soTrong(n, 1, 14) !== null) ? [...t.buoi_tuan] : null;
+  p.thoi_gian = { so_thang: soTrong(t.so_thang, 0.5, 36), ngay_tuan: soTrong(t.ngay_tuan, 1, 7), buoi_tuan: buoi, toan_thoi_gian: batKy(t.toan_thoi_gian), bat_dau: bd, chu: chuoi(t.chu, 300) };
   p.sinh_vien = { con_sv: batKy(o.sinh_vien?.con_sv), chu: chuoi(o.sinh_vien?.chu) };
   p.tro_cap.chu = chuoi(o.tro_cap?.chu, 200);
   const c = o.cach_nop ?? {};

@@ -1,6 +1,6 @@
 // Soạn thư nộp từ việc có thật trong kho. Không có thì để [chỗ trống], không bịa. App chỉ soạn, người dùng tự gửi.
 import { sach, cat } from '../loi/chu.js';
-import { hienNgay } from '../loi/ngay.js';
+import { hienNgay, ngayEn } from '../loi/ngay.js';
 import { gap } from '../doc/cau.js';
 
 const MAILTO_TOI_DA = 1900;
@@ -102,7 +102,7 @@ export function soanThu(tin, kl, kho, viet = {}) {
   const muc = (cau.length ? cau : ['[Một việc bạn đã làm]']).map((c) => `- ${c}`);
   const d = [];
   if (en) {
-    const tg = [dk.bat_dau_tu && `from ${dk.bat_dau_tu}`, dk.ngay_tuan && `${dk.ngay_tuan} days per week`, dk.so_thang && `for ${dk.so_thang} months`].filter(Boolean);
+    const tg = [dk.bat_dau_tu && `from ${ngayEn(dk.bat_dau_tu)}`, dk.ngay_tuan && `${dk.ngay_tuan} days per week`, dk.so_thang && `for ${dk.so_thang} months`].filter(Boolean);
     d.push(`Dear ${congTy ? `${congTy} Recruitment Team` : 'Hiring Team'},`, '');
     d.push(`My name is [Họ tên], a student of [Ngành học] at [Trường]. ${viet.mo ?? `I am writing to apply for the ${viTri ?? 'internship'} position.`}`, '');
     d.push('Related work I have done:', ...muc, '');

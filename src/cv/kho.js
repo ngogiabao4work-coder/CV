@@ -5,7 +5,7 @@ import { giaoDich } from '../loi/giao-dich.js';
 import { DANH_MUC, kyNang, tenKyNang, tenThap } from '../doc/ky-nang.js';
 import { baiCho } from './bai-bo-sung.js';
 
-const KIEU = ['tu_lam', 'nhom', 'ai_ho_tro'];
+const KIEU = ['tu_lam', 'nhom', 'ai_ho_tro', 'chua_ro']; // chua_ro: đọc từ CV, CV không nói ai làm
 const TRANG_THAI = ['cho_duyet', 'dung', 'sai'];
 export const MUC = ['co', 'moi_hoc', 'chua_tung'];
 const DAI = { ten: 200, mo_ta: 3000, so_lieu: 300, bang_chung: 1000 };

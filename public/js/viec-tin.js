@@ -77,7 +77,8 @@ export async function hopDaGui(tin, xong) {
   };
   const ngay = oNgay({ gia: kho.hom_nay, huong: 'lui', toiDa: kho.hom_nay, nhan: 'Ngày gửi' });
   hop(tin ? 'Ghi là đã gửi' : 'Ghi một nơi đã gửi', [
-    tin ? h('p', {}, h('strong', {}, tin.cong_ty || 'Chưa rõ công ty'), h('br'), tin.tieu_de) : h('div', { class: 'luoi hai' }, o('Công ty', f.cong_ty), o('Vị trí', f.vi_tri)),
+    tin?.cong_ty ? h('p', {}, h('strong', {}, tin.cong_ty), h('br'), tin.tieu_de)
+      : tin ? [h('p', {}, h('strong', {}, tin.tieu_de)), o('Công ty', f.cong_ty, 'App không thấy tên công ty trong tin. Ghi vào để sau này dễ nhận ra.')] : h('div', { class: 'luoi hai' }, o('Công ty', f.cong_ty), o('Vị trí', f.vi_tri)),
     h('div', { class: 'luoi hai' }, oDai('Ngày gửi', ngay.el), o('Gửi qua', f.kenh), o('Bản CV đã gửi', f.ban_cv, 'Ghi để sau này biết bản nào được trả lời nhiều hơn')),
     o('Ghi chú', f.ghi_chu),
     dataList('ds-kenh', ['Email', 'Trang công ty', 'Người quen', ...cu.map((d) => d.kenh)]),
@@ -88,7 +89,7 @@ export async function hopDaGui(tin, xong) {
       if (!tin && !f.cong_ty.value.trim()) return f.cong_ty.focus();
       ban(e.currentTarget, 'Đang lưu…', async () => {
         const than = { gui_ngay: ngay.lay() ?? kho.hom_nay, kenh: f.kenh.value, ban_cv: f.ban_cv.value, ghi_chu: f.ghi_chu.value };
-        const r = await gui('/api/don', tin ? { ...than, tin_id: tin.id } : { ...than, cong_ty: f.cong_ty.value, vi_tri: f.vi_tri.value });
+        const r = await gui('/api/don', tin ? { ...than, tin_id: tin.id, ...(f.cong_ty.value.trim() ? { cong_ty: f.cong_ty.value } : {}) } : { ...than, cong_ty: f.cong_ty.value, vi_tri: f.vi_tri.value });
         dong();
         const d = r.don ?? r;
         bao([d.hoi_lai_ngay ? `Đã ghi. Tới ${thu(d.hoi_lai_ngay).toLowerCase()} ${hien(d.hoi_lai_ngay)} app sẽ nhắc hỏi lại.` : 'Đã ghi.', r.canh_bao && ` ${r.canh_bao}`].filter(Boolean).join(''), {
@@ -137,31 +138,49 @@ export async function hopThu(tin, xong) {
     const oTrong = h('div', { class: 'cho-trong' });
     const lay3 = () => ({ den: f.den.value.trim(), tieu_de: f.tieu_de.value.trim(), noi_dung: f.noi_dung.value });
 
+    // goc: chữ còn nguyên chỗ [trong ngoặc]. dien: thứ bạn gõ vào từng chỗ. Thư luôn là goc ghép với dien,
+    // nên gõ tới đâu thư đổi tới đó mà các ô vẫn đứng yên, sửa lại hay xoá đi cũng được.
+    const goc = new Map([[f.tieu_de, f.tieu_de.value], [f.noi_dung, f.noi_dung.value]]);
+    const dien = new Map();
+    const demTrong = h('strong', {});
+    const conLai = () => new Set([f.tieu_de, f.noi_dung].flatMap((el) => choTrong(el.value).map((c) => c.chu))).size;
+    const ghiDem = () => {
+      const n = conLai();
+      demTrong.textContent = n ? `Còn ${n} chỗ cần bạn điền` : 'Đã điền đủ';
+    };
+    function ghep() {
+      for (const [el, g] of goc) el.value = choTrong(g).reduceRight((r, c) => r.slice(0, c.a) + (dien.get(c.chu) || c.chu) + r.slice(c.b), g);
+      ghiDem();
+    }
     function veTrong() {
-      const cac = [...new Set([...choTrong(f.tieu_de.value), ...choTrong(f.noi_dung.value)].map((c) => c.chu))];
-      const dang = document.activeElement?.dataset?.cho;
+      const cac = [...new Set([...goc.values()].flatMap((g) => choTrong(g).map((c) => c.chu)))];
       thay(oTrong, cac.length > 0 && [
-        h('p', {}, h('strong', {}, `Còn ${cac.length} chỗ cần bạn điền`)),
+        h('p', { role: 'status' }, demTrong),
         h('div', { class: 'luoi hai' }, cac.map((c) => {
-          const dai = c.length > 32;
-          const i = nhap({ 'data-cho': c, 'aria-label': c, placeholder: dai ? '' : c.slice(1, -1) });
-          const dien = () => {
-            const v = i.value.trim();
-            if (!v) return;
-            for (const el of [f.tieu_de, f.noi_dung]) el.value = el.value.split(c).join(v);
-            if (khoaCho(c).length <= 30) ghiNho(khoaCho(c), v);
-            veTrong();
-          };
-          i.addEventListener('change', dien);
-          i.addEventListener('keydown', (e) => e.key === 'Enter' && dien());
-          return dai ? h('label', { class: 'o ca-hang' }, h('span', {}, c.slice(1, -1)), i) : i;
+          const i = nhap({ 'data-cho': c });
+          i.addEventListener('input', () => {
+            dien.set(c, i.value.trim());
+            ghep();
+          });
+          i.addEventListener('change', () => i.value.trim() && khoaCho(c).length <= 30 && ghiNho(khoaCho(c), i.value.trim()));
+          i.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const o1 = [...oTrong.querySelectorAll('input')];
+            (o1[o1.indexOf(i) + 1] ?? f.noi_dung).focus();
+          });
+          return h('label', { class: `o ${c.length > 32 ? 'ca-hang' : ''}` }, h('span', {}, c.slice(1, -1)), i);
         })),
         h('p', { class: 'nho' }, 'Điền một lần, app nhớ trên trình duyệt này cho thư sau.'),
       ]);
-      if (dang) oTrong.querySelector('input')?.focus();
+      ghiDem();
     }
-    f.noi_dung.addEventListener('input', veTrong);
-    f.tieu_de.addEventListener('input', veTrong);
+    // Sửa thẳng trong thư: chữ đang có thành gốc mới, chỗ nào còn ngoặc thì còn ô.
+    for (const el of goc.keys()) el.addEventListener('input', () => {
+      for (const x of goc.keys()) goc.set(x, x.value);
+      dien.clear();
+      veTrong();
+    });
 
     thay(than,
       h('div', { class: 'luoi hai' }, o('Gửi tới', f.den, !t.den && 'Tin không ghi email. Có thể phải nộp qua trang của họ.'), o('Tiêu đề', f.tieu_de)),
@@ -171,8 +190,8 @@ export async function hopThu(tin, xong) {
     veTrong();
 
     const conTrong = () => {
-      if (!choTrong(f.noi_dung.value).length && !choTrong(f.tieu_de.value).length) return false;
-      oTrong.querySelector('input')?.focus();
+      if (!conLai()) return false;
+      [...oTrong.querySelectorAll('input')].find((i) => !i.value.trim())?.focus();
       bao('Thư còn chỗ trong ngoặc vuông chưa điền.');
       return true;
     };
@@ -189,7 +208,7 @@ export async function hopThu(tin, xong) {
         open(taoGmail(lay3()), '_blank', 'noopener,noreferrer');
         bao('Đã mở Gmail. Nhớ đính kèm CV.', { lau: 12000 });
       }, { bieu: 'mo' }),
-      nut('Chép thư', () => chep(f.noi_dung.value, 'Đã chép thư'), { bieu: 'chep' }),
+      nut('Chép thư', () => chep(f.noi_dung.value, conLai() ? `Đã chép, nhưng còn ${conLai()} chỗ trong ngoặc vuông chưa điền. Điền rồi hãy gửi.` : 'Đã chép thư'), { bieu: 'chep' }),
       coAi && nut('Viết lại bằng AI', (e) => ban(e.currentTarget, 'Đang viết…', () => soan(kho.cai_dat.ai_doc_tin))),
       h('span', { class: 'day' }),
       nut('Đã gửi rồi', () => {

@@ -36,7 +36,7 @@ export function mo({ vo, duong, signal }) {
     if (a.status === 'fulfilled') {
       hn = a.value;
       const { tin_id } = hn.viec_chinh;
-      tinChinh = !tin_id ? null : [...hn.cho_nop, ...hn.sap_het_han].find((t) => t.id === tin_id) ?? (await lay(`/api/tin/${tin_id}`, signal).then((r) => r.tin, () => null));
+      tinChinh = !tin_id || hn.viec_chinh.loai === 'phong_van' ? null : [...hn.cho_nop, ...hn.sap_het_han].find((t) => t.id === tin_id) ?? (await lay(`/api/tin/${tin_id}`, signal).then((r) => r.tin, () => null));
       if (signal.aborted) return;
       veNay();
       veBen();
@@ -57,7 +57,7 @@ export function mo({ vo, duong, signal }) {
   };
 
   /* ---------- Việc nên làm hôm nay ---------- */
-  const diToi = (v) => ({ khai: v.nut === 'Dán CV' ? '#/cv?dan=1' : '#/cv', gom: '#/gom', nop: `#/duyet/${v.tin_id}?loc=se_nop&thu=1`, xem: v.tin_id ? `#/duyet/${v.tin_id}` : '#/duyet' }[v.loai]);
+  const diToi = (v) => ({ khai: v.nut === 'Dán CV' ? '#/cv?dan=1' : '#/cv?lich=1', phong_van: `#/duyet/${v.tin_id}`, gom: '#/gom', nop: `#/duyet/${v.tin_id}?loc=se_nop&thu=1`, xem: v.tin_id ? `#/duyet/${v.tin_id}` : '#/duyet' }[v.loai]);
   /** Người mới tinh: chưa khai xong hoặc chưa có tin nào, và chưa gửi hồ sơ ở đâu. */
   const moiTinh = () => !dg?.don.length && !hn.cho_nop.length && (hn.viec_chinh.loai === 'khai' || hn.viec_chinh.tieu_de === 'Chưa có tin nào');
 
@@ -67,8 +67,11 @@ export function mo({ vo, duong, signal }) {
     if (moiTinh()) return veBaBuoc(v);
     // Câu về số nơi đang chờ đã có thẻ riêng bên cạnh, không nói hai lần.
     const moTa = (v.mo_ta ?? '').replace(hn.kho.cau, '').trim();
-    const viec = { nop: 'nộp hồ sơ', xem: v.tin_id ? 'xem tin này' : '' }[v.loai];
-    const nutChinh = !v.nut ? null : v.loai === 'hoi_lai'
+    const viec = { phong_van: 'phỏng vấn', nop: 'nộp hồ sơ', xem: v.tin_id ? 'xem tin này' : '' }[v.loai];
+    const cuaDon = () => dg?.don.find((x) => x.id === v.don_id);
+    const nutChinh = !v.nut ? null : v.chua_hen
+      ? nut(v.nut, () => (cuaDon() ? hopPhongVan(cuaDon()) : (location.hash = `#/dang?xem=gui&don=${v.don_id}`)), { kieu: 'chinh to', bieu: 'lich' })
+      : v.loai === 'hoi_lai'
       ? nut(v.nut, () => {
         const d = [...hn.hoi_lai, ...(dg?.don ?? [])].find((x) => x.id === v.don_id);
         if (d) hopHoiLai(d, taiHet);
@@ -78,7 +81,7 @@ export function mo({ vo, duong, signal }) {
     thay(oNay,
       h('h1', { tabindex: '-1' }, `Chào bạn, hôm nay là ${thuHoa(kho.hom_nay)} ${ngan(kho.hom_nay)}`),
       h('div', { class: 'viec-nay' },
-        h('div', { class: 'vn-dau' }, h('p', {}, `Việc nên làm hôm nay${viec ? `: ${viec}` : ''}`), tinChinh && hanTron(tinChinh.con_ngay)),
+        h('div', { class: 'vn-dau' }, h('p', {}, `Việc nên làm hôm nay${viec ? `: ${viec}` : ''}`), tinChinh && hanTron(tinChinh.con_ngay, tinChinh.toi_khi_du)),
         h('h2', {}, tinChinh ? tinChinh.tieu_de || 'Tin chưa rõ vị trí' : v.tieu_de),
         tinChinh && h('p', { class: 'vn-cty' }, tinChinh.cong_ty || 'Chưa rõ công ty'),
         (moTa || v.loai === 'nghi') && h('p', { class: 'vn-mo-ta' }, moTa || 'Không có việc gì gấp. App sẽ nhắc khi có tin sắp hết hạn hoặc tới ngày hỏi lại.'),
@@ -111,11 +114,10 @@ export function mo({ vo, duong, signal }) {
   function veBen() {
     const hoiLai = hn.hoi_lai.filter((d) => d.id !== hn.viec_chinh.don_id);
     const cuaDon = (id) => dg?.don.find((d) => d.id === id);
-    // Bấm "Họ mời phỏng vấn" mà chưa có ngày hẹn thì mốc mời mang ngày hôm nay: đừng nói đó là ngày phỏng vấn.
-    const chuaHen = (p) => p.con_ngay === 0 && !p.ghi_chu && cuaDon(p.don_id)?.tra_loi_ngay === p.ngay;
-    const pv = hn.sap_phong_van.filter((p) => !chuaHen(p) || !hn.sap_phong_van.some((x) => x.don_id === p.don_id && !chuaHen(x))).sort((a, b) => chuaHen(a) - chuaHen(b) || a.con_ngay - b.con_ngay);
+    // Nơi mới mời đang nằm ở thẻ việc chính thì khỏi lặp ở đây.
+    const pv = hn.sap_phong_van.filter((p) => !(p.chua_hen && hn.viec_chinh.chua_hen && p.don_id === hn.viec_chinh.don_id));
     thay(oBen,
-      pv.length > 0 && h('section', { class: 'tam pv' }, h('h2', {}, 'Sắp phỏng vấn'), h('ul', {}, pv.map((p) => chuaHen(p)
+      pv.length > 0 && h('section', { class: 'tam pv' }, h('h2', {}, 'Sắp phỏng vấn'), h('ul', {}, pv.map((p) => p.chua_hen
         ? h('li', {}, h('strong', {}, p.cong_ty), h('p', {}, 'Họ vừa mời bạn hôm nay. Biết ngày hẹn thì ghi vào để app nhắc.'), nut('Ghi ngày hẹn', () => hopPhongVan(cuaDon(p.don_id)), { bieu: 'lich' }))
         : h('li', {},
           h('div', { class: 'pv-ngay' }, h('strong', {}, `${thu(p.ngay)}, ${hien(p.ngay)}`), nhanTron(sapToi(p.con_ngay), p.con_ngay <= 1 ? 'gap' : p.con_ngay <= 3 ? 'chu-y' : '')),
@@ -168,7 +170,7 @@ export function mo({ vo, duong, signal }) {
     h('div', { class: 'tin-ten' },
       h('a', { href: `#/duyet/${t.id}${t.trang_thai === 'se_nop' ? '?loc=se_nop' : t.trang_thai === 'giu' ? '?loc=giu' : ''}` }, t.tieu_de || 'Tin chưa rõ vị trí'),
       h('span', { class: 'nho' }, t.cong_ty || 'Chưa rõ công ty')),
-    h('div', { class: 'tin-han' }, hanTron(t.con_ngay), !t.han_xac_nhan && t.han_nop && h('span', { class: 'nho' }, 'App tự đọc, chưa chắc')),
+    h('div', { class: 'tin-han' }, hanTron(t.con_ngay, t.toi_khi_du), !t.han_xac_nhan && t.han_nop && h('span', { class: 'nho' }, 'App tự đọc, chưa chắc')),
     h('div', { class: 'tin-khop' }, dayDau(t.dem), t.trang_thai === 'giu' && h('span', { class: 'nho' }, 'Bạn đang giữ lại xem sau')));
 
   /* ---------- Theo dõi hồ sơ: đã gửi, đã đăng, phản hồi ---------- */

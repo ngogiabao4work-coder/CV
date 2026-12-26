@@ -188,7 +188,7 @@ export function moKhoTin(app) {
     const { ket, cau, dem, diem_xep } = app.duyet.ket(tin);
     const h = tin.phieu.han_nop;
     // han_chua_ro: tin còn nhắc một ngày app chưa hiểu, nên đừng nói "không ghi hạn"
-    const kl = { ket, cau, dem, diem_xep, han_chua_ro: !r.han_nop && !r.han_xac_nhan && h.kieu === 'khong_ghi' && Boolean(h.chu) };
+    const kl = { ket, cau, dem, diem_xep, han_chua_ro: !r.han_nop && !r.han_xac_nhan && h.kieu === 'khong_ghi' && Boolean(h.chu), toi_khi_du: !r.han_nop && !r.han_xac_nhan && h.kieu === 'toi_khi_du' };
     if (nho.size > 20_000) nho.clear();
     nho.set(r.id, { dau, kl });
     return kl;

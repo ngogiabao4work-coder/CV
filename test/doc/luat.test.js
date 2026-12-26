@@ -135,3 +135,9 @@ test('ghép AI: chữ có thật trong tin thắng luật đoán, thua nguồn c
   assert.deepEqual([q.cong_ty, q.vi_tri], ['Trang Ghi Rõ', 'Thực tập sinh kho lạnh']);
   assert.equal(ghepAi({ cong_ty: { chu: 'Tập đoàn Bịa', goc: 'Mèo Mun và những người bạn' } }, luat, chu, { homNay: NAY }).cong_ty, 'Đoán Sai');
 });
+
+test('tên công ty nằm sau gạch ngang ở tiêu đề; nơi làm thì không phải công ty', () => {
+  const than = '\nRequirements:\n- Excel\n- English';
+  assert.equal(doc(`Supply Chain Intern - Hu Cau Beverages Vietnam${than}`).cong_ty, 'Hu Cau Beverages Vietnam');
+  for (const s of ['Supply Chain Intern - Ho Chi Minh City Vietnam', 'Logistics Intern - Full time Vietnam', 'Supply Chain Intern - Data Analysis']) assert.equal(doc(`${s}${than}`).cong_ty, null, s);
+});
