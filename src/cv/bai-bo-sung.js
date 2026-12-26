@@ -335,7 +335,7 @@ const BAI = {
     'Viết ba thư ngắn: hỏi giá, nhắc giao trễ, báo thiếu hàng.',
     'Nhờ người giỏi hơn hoặc công cụ sửa lỗi, chép lại chỗ sai của mình.',
     'Ghi âm 90 giây kể một đồ án bằng tiếng Anh, nghe lại và nói lại lần hai.',
-    'Có điểm TOEIC hay IELTS thì ghi luôn điểm và ngày thi vào kho.',
+    'Có điểm TOEIC hay IELTS thì ghi luôn điểm và ngày thi vào phần CV.',
   ], 'Ba thư mẫu và một bản ghi âm nghe được.'],
   tieng_trung: ['Bảng 60 từ mua hàng và một hội thoại hỏi giá', 8, [
     'Lập bảng 60 từ hay gặp: báo giá, số lượng tối thiểu, thời gian giao, mẫu.',
@@ -354,8 +354,8 @@ for (const [id, ten] of Object.entries(NGON_NGU)) {
 }
 
 const CO_ROI = {
-  chua_ghi: (ten) => ({ ten: `Ghi lại một lần bạn đã dùng ${ten}`, gio: 1, buoc: ['Nhớ lại đồ án, bài tập lớn hay chỗ làm thêm nào có dùng tới.', 'Ghi một việc vào kho: làm gì, bao nhiêu dòng dữ liệu hay bao nhiêu mã, kết quả ra sao.', 'Còn giữ tệp thì ghi luôn nó nằm ở đâu.'], ra_gi: 'Một việc có thật trong kho, dùng được cho CV và thư.' }),
-  chua_chung_minh: (ten) => ({ ten: `Kiếm thứ mở ra xem được cho ${ten}`, gio: 1, buoc: ['Tìm lại tệp, ảnh chụp, slide hoặc báo cáo của việc đã ghi.', 'Bỏ thông tin riêng của người khác rồi để vào một thư mục hay một link.', 'Sửa việc trong kho: thêm một con số có thật và chỗ mở ra xem.'], ra_gi: 'Một link hoặc tệp đưa ra được khi phỏng vấn.' }),
+  chua_ghi: (ten) => ({ ten: `Ghi lại một lần bạn đã dùng ${ten}`, gio: 1, buoc: ['Nhớ lại đồ án, bài tập lớn hay chỗ làm thêm nào có dùng tới.', 'Ghi một việc vào phần CV: làm gì, bao nhiêu dòng dữ liệu hay bao nhiêu mã, kết quả ra sao.', 'Còn giữ tệp thì ghi luôn nó nằm ở đâu.'], ra_gi: 'Một việc có thật ở phần CV, dùng được cho CV và thư.' }),
+  chua_chung_minh: (ten) => ({ ten: `Kiếm thứ mở ra xem được cho ${ten}`, gio: 1, buoc: ['Tìm lại tệp, ảnh chụp, slide hoặc báo cáo của việc đã ghi.', 'Bỏ thông tin riêng của người khác rồi để vào một thư mục hay một link.', 'Sửa việc đó ở phần CV: thêm một con số có thật và chỗ mở ra xem.'], ra_gi: 'Một link hoặc tệp đưa ra được khi phỏng vấn.' }),
 };
 
 /** Bài cho một kỹ năng. @returns {{ten, gio, buoc: string[], ra_gi}|null} */

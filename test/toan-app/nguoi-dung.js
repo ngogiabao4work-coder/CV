@@ -62,7 +62,8 @@ let idTin = null;
 try {
   await buoc('Mở lần đầu: app mời khai điều kiện, bấm là tới đúng chỗ', async () => {
     await di('');
-    await p.getByRole('heading', { level: 1, name: /khai/i }).waitFor();
+    await p.getByRole('heading', { level: 1, name: /ba bước/i }).waitFor();
+    await p.getByRole('heading', { level: 2, name: /khai/i }).waitFor();
     await p.locator('.nay-nut a, .nay-nut button').first().click();
     await p.getByRole('heading', { level: 1, name: 'CV' }).waitFor();
     await p.getByLabel('Đi làm được từ ngày').first().waitFor();
@@ -81,7 +82,7 @@ try {
     await thay('04/01/2027');
   });
   await buoc('Dán CV, tick đúng hết, lưu vào kho', async () => {
-    await nut('Dán CV hoặc thả .docx').click();
+    await nut('Dán CV').click();
     await hop().getByRole('textbox', { name: 'Chữ trong CV' }).fill(CV);
     await nut('Đọc CV', hop()).click();
     await thay(/Đọc được \d+ việc/, hop());
@@ -89,7 +90,7 @@ try {
     assert.ok(!/hu\.cau@example|0900 000 000/.test(chu.split('dòng app bỏ qua')[0]), 'email hoặc số điện thoại lọt vào việc đã làm');
     await nut('Đúng hết', hop()).click();
     await hop().getByRole('button', { name: /^Lưu \d+ việc/ }).click();
-    await thay(/Đã lưu \d+ việc vào kho/);
+    await thay(/Đã lưu \d+ việc/);
     assert.ok(await p.locator('.viec').count() >= 2, 'kho có dưới 2 việc');
   });
   await buoc('Tải lại trang: điều kiện và việc đã làm vẫn còn', async () => {
@@ -131,6 +132,10 @@ try {
     await p.locator('.yc-than:not([hidden])').first().waitFor();
     await p.locator('.goc-gap summary').click();
     assert.ok(await p.locator('.tin-goc mark').count() > 0, 'tin gốc không tô chỗ nào');
+    await di('duyet');
+    await di(`duyet/${idTin}`);
+    await p.locator('.dieu-kien').getByRole('button', { name: /^Xem câu gốc/ }).first().click();
+    assert.ok(await p.locator('.goc-gap .tin-goc mark.dang-chi').first().isVisible(), 'bấm Câu gốc mà tin gốc không mở ra đúng câu');
   });
   await buoc('Trả lời một kỹ năng "chưa hỏi" ngay trong tin, kết luận tính lại', async () => {
     const chua = p.locator('.yc', { has: p.locator('.yc-muc.chua_hoi') }).first();
@@ -206,7 +211,8 @@ try {
   });
   await buoc('Bấm nhầm Họ từ chối rồi hoàn tác: về đúng như cũ', async () => {
     const dong = p.locator('.don', { hasText: 'Kho vận' }).last();
-    await dong.getByRole('button', { name: 'Họ từ chối' }).click();
+    await dong.getByRole('button', { name: /^Cập nhật kết quả/ }).click();
+    await nut(/^Họ từ chối/, hop()).click();
     await nut('Hoàn tác').click();
     await p.waitForTimeout(400);
     const { don } = await api('GET', '/api/dang');
@@ -214,13 +220,21 @@ try {
   });
   await buoc('Họ mời phỏng vấn, ghi ngày hẹn tương lai, thêm vào lịch', async () => {
     const dong = p.locator('.don', { hasText: /cá chép bay/i });
-    await dong.getByRole('button', { name: 'Họ mời phỏng vấn' }).click();
-    await nut('Ghi ngày hẹn').click();
+    await dong.getByRole('button', { name: /^Cập nhật kết quả/ }).click();
+    await nut(/^Họ mời phỏng vấn/, hop()).click();
+    await nut('Chưa có ngày hẹn', hop()).click();
+    await thay('Biết ngày hẹn thì ghi vào');
+    await p.locator('.bao').getByRole('button', { name: 'Ghi ngày hẹn' }).click();
     await hop().getByRole('textbox', { name: 'Ngày hẹn' }).fill('5/1');
     await hop().getByRole('textbox', { name: 'Ghi chú' }).fill('9 giờ, qua Teams');
     await nut('Lưu', hop()).click();
-    await thay('05/01/2027');
+    await thay('05/01/2027', p.locator('.pv'));
     await thay('Sắp phỏng vấn');
+    assert.equal(await p.getByText('Biết ngày hẹn thì ghi vào').count(), 0, 'có ngày hẹn rồi mà còn nhắc ghi');
+    await p.locator('.pv').getByRole('button', { name: /vào lịch$/ }).click();
+    const tai = p.waitForEvent('download');
+    await nut('Tải tệp lịch (iPhone, Outlook)').click();
+    assert.match(readFileSync(await (await tai).path(), 'utf8'), /DTSTART;VALUE=DATE:20270105\r\n/);
     const { don } = await api('GET', '/api/dang');
     const d = don.find((x) => /cá chép bay/i.test(x.cong_ty));
     assert.equal(d.trang_thai, 'phong_van');
@@ -281,6 +295,40 @@ try {
     m.loi.splice(0); // lỗi mạng lúc app tắt là đúng
     await p.keyboard.press('g');
     await thay(/^Giữ: /);
+  });
+  await buoc('Màn CV: trả lời câu app hỏi ngay trên thẻ, rồi hoàn tác', async () => {
+    await di('cv');
+    const the = p.locator('.hoi-ds li').first();
+    const ten = await the.getByRole('heading').innerText();
+    const muc = async () => (await api('GET', '/api/cv')).can.find((c) => c.ten === ten).muc;
+    assert.equal(await muc(), null);
+    await the.getByRole('button', { name: 'Chưa có' }).click();
+    await thay(`Đã ghi ${ten}: chưa có.`);
+    assert.equal(await muc(), 'chua_tung');
+    await nut('Hoàn tác').click();
+    await p.locator('.hoi-ds').getByRole('heading', { name: ten, exact: true }).waitFor();
+    assert.equal(await muc(), null);
+  });
+  await buoc('Màn Gom: thêm rồi bỏ một từ khoá, tắt rồi bật lại một trang', async () => {
+    await di('gom');
+    const dat = async () => (await api('GET', '/api/khoi-dong')).cai_dat.tu_khoa;
+    const truoc = await dat();
+    await nut('Chỉnh từ khoá và khu vực').click();
+    const o = hop().getByRole('textbox', { name: 'Thêm: Lấy tin có' });
+    await o.fill('điều phối hư cấu');
+    await o.press('Enter');
+    await nut('Bỏ điều phối hư cấu', hop()).click();
+    await nut('Bỏ điều phối hư cấu', hop()).waitFor({ state: 'detached' });
+    assert.deepEqual(await dat(), truoc);
+    await nut('Xong', hop()).click();
+    const cong = p.getByRole('switch', { name: 'Tìm ở YBox' });
+    const bat = async () => (await api('GET', '/api/nguon')).nguon.find((n) => n.ten === 'YBox').bat;
+    await cong.press('Space');
+    await p.locator('.nguon-tat .nguon', { hasText: 'YBox' }).waitFor();
+    assert.equal(await bat(), false);
+    await cong.press('Space');
+    await p.locator('.nguon-ds:not(.nguon-tat *) .nguon', { hasText: 'YBox' }).waitFor();
+    assert.equal(await bat(), true);
   });
   await buoc('Đường dẫn lạ không làm trắng màn hình', async () => {
     for (const d of ['duyet/99999', 'duyet/abc', 'lung-tung', 'dang?xem=la&don=abc', 'cv?viec=abc', 'duyet?loc=la&sap=la&q=%25']) {

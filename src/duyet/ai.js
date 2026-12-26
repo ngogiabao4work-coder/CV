@@ -51,7 +51,7 @@ export async function soBangAi(app, tin, bang) {
   const kho = app.duyet.kho();
   const luat = app.duyet.ket(tin);
   const hoi = luat.yeu_cau.filter((y) => y.muc === 'chua_hoi' || y.muc === 'tu_xet');
-  if (!kho.viec.length) throw new Loi('kho_trong', 'Kho chưa có việc nào để AI đọc. Dán CV hoặc thêm việc ở phần CV trước.');
+  if (!kho.viec.length) throw new Loi('kho_trong', 'Bạn chưa ghi việc đã làm nào để AI đọc. Dán CV hoặc thêm việc ở phần CV trước.');
   if (!hoi.length) return { ...luat, bang: 'luat' }; // luật chấm được hết thì khỏi tốn lượt
   const gui = khoGuiDi(kho);
   const kTin = khung('tin', hoi.map((y) => `[${y.id}] ${cat(y.chu, 200)}`).join('\n'));
@@ -91,7 +91,7 @@ export async function vietThuAi(app, tin, kl, bang) {
   const b = await chonBang(app, bang);
   const kho = app.duyet.kho();
   const viec = chonViec(kl, kho);
-  if (!viec.length) throw new Loi('kho_trong', 'Kho chưa có việc nào để viết thư. Thêm việc ở phần CV trước.');
+  if (!viec.length) throw new Loi('kho_trong', 'Bạn chưa ghi việc đã làm nào để viết thư. Thêm việc ở phần CV trước.');
   const p = tin.phieu;
   const en = p.ngon_ngu === 'en';
   const gui = khoGuiDi(kho, viec);

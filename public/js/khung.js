@@ -1,6 +1,6 @@
 import { h, bt, thay, them } from './dom.js';
 import { lay, kho } from './goi.js';
-import { hien, thu, docNgay, conLai, cong, laNghi } from './ngay.js';
+import { hien, thu, docNgay } from './ngay.js';
 
 /* ---------- Bìa và bốn tab ---------- */
 export const PHAN = [
@@ -231,8 +231,8 @@ const KET = { nen_nop: 'Nên nộp', hoi_them: 'Nộp, hỏi thêm', khoan: 'Kho
 /** Nhãn ngắn trong danh sách, không được nói khác câu kết luận đầy đủ. */
 export function nhanKet(ket, cau) {
   if (ket !== 'hoi_them') return KET[ket] ?? '';
-  const dau1 = /^(?:Cân nhắc|Xem lại|Trả lời vài câu)/.exec(cau ?? '')?.[0];
-  return dau1 === 'Trả lời vài câu' ? 'Chưa đủ để nói' : (dau1 ?? KET.hoi_them);
+  const dau1 = /^(?:Cân nhắc|Xem lại|Trả lời vài câu|Hỏi thêm trước)/.exec(cau ?? '')?.[0];
+  return dau1 === 'Trả lời vài câu' ? 'Cần bạn trả lời' : (dau1 ?? KET.hoi_them);
 }
 /** Nhãn tròn. kieu: '' (xanh), 'tot', 'chu-y', 'gap', 'im'. */
 export const nhanTron = (chu, kieu = '', bieu = null) => h('span', { class: `nhan-tron ${kieu}` }, bieu && bt(bieu), chu);
@@ -303,25 +303,6 @@ export function oNgay({ gia = null, huong = 'toi', toiDa = null, nhan = 'Ngày' 
   });
   hopLe();
   return { el, chu, lay: doc, hopLe };
-}
-
-/** Thước 14 ngày: hôm nay ở mép trái, thanh chạy tới hạn. Chưa rõ hạn thì gạch chéo cả thước. */
-export const SO_NGAY = 14;
-export function thuoc(con, { rong = false } = {}) {
-  const nen = Array.from({ length: SO_NGAY }, (_, i) => h('i', { class: laNghi(cong(kho.hom_nay, i)) && 'nghi' }));
-  if (con === null || con === undefined) return h('div', { class: 'thuoc', 'aria-hidden': 'true' }, nen, h('span', { class: 'thanh chua gach' }));
-  const xa = con >= SO_NGAY;
-  return h('div', { class: 'thuoc', 'aria-hidden': 'true' }, nen, con >= 0 && h('span', { class: `thanh ${con <= 3 ? 'gap' : ''} ${rong ? 'rong-ruot' : ''} ${xa ? 'xa' : ''}`, '--den': xa ? SO_NGAY : con + 1 }));
-}
-export const thuocDau = () => h('div', { class: 'thuoc-dau so', 'aria-hidden': 'true' }, Array.from({ length: SO_NGAY }, (_, i) => {
-  const d = cong(kho.hom_nay, i);
-  return h('span', { class: !i && 'hom' }, i === 0 ? 'nay' : d.endsWith('-01') ? `1/${Number(d.slice(5, 7))}` : d.slice(8));
-}));
-
-export function conNgay(n) {
-  if (n === null || n === undefined) return h('span', { class: 'con nhat' }, 'chưa rõ');
-  if (n === 0) return h('span', { class: 'con do' }, h('b', {}, 'hôm nay'));
-  return h('span', { class: `con ${n < 0 ? 'nhat' : n <= 3 ? 'do' : ''}`, title: conLai(n) }, n < 0 && 'quá ', h('b', { class: 'so' }, String(Math.abs(n))), ' ngày');
 }
 
 export async function chep(chu, xong = 'Đã chép') {

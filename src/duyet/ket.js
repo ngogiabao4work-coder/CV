@@ -102,7 +102,7 @@ function xetYeuCau(p, kho, ghiDe) {
     const viec = !k || muc === 'chua_tung' ? [] : viecCua(k.viec);
     const nho = k?.tu ? `Bạn có dùng ${tenThap(k.tu)}, vậy là đủ. ` : '';
     let vi_sao;
-    if (muc === 'co') vi_sao = viec.length ? `${nho}Thấy ở: ${viec.slice(0, 2).map((v) => `“${v.ten}”`).join(', ')}.` : nho.trim() || 'Bạn nói có dùng, nhưng kho chưa có việc nào cho thấy.';
+    if (muc === 'co') vi_sao = viec.length ? `${nho}Thấy ở: ${viec.slice(0, 2).map((v) => `“${v.ten}”`).join(', ')}.` : nho.trim() || 'Bạn nói có dùng, nhưng chưa ghi việc nào có dùng tới.';
     else if (muc === 'moi_hoc') vi_sao = 'Bạn ghi là mới học. Được hỏi thì nói đúng mức đó.';
     else if (muc === 'chua_tung') vi_sao = 'Bạn chưa từng dùng.';
     else if (muc === 'chua_hoi') vi_sao = 'App chưa biết bạn có dùng thứ này không.';
@@ -174,7 +174,7 @@ export function ketLuan(tin, kho, nay, { ghiDe = null, bang = 'luat' } = {}) {
   const them = tot.filter((x) => x.muc === 'co' || x.muc === 'moi_hoc').map((x) => x.ten);
   if (them.length) ly_do.push(`Có ${noi(them)}, tin ghi là ưu tiên.`);
   const chuaCo = [...new Set(yeu_cau.filter((y) => y.loai === 'bat_buoc' && y.muc === 'co' && !y.viec.length && xetDuoc(y)).map((y) => tenThap(y.ky_nang)))];
-  if (chuaCo.length && ket !== 'khoan') ly_do.push(`Bạn có ${noi(chuaCo)} nhưng kho chưa có việc nào cho thấy.`);
+  if (chuaCo.length && ket !== 'khoan') ly_do.push(`Bạn có ${noi(chuaCo)} nhưng chưa ghi việc nào có dùng tới.`);
 
   const en = p.ngon_ngu === 'en';
   const cau_hoi = mem.map((d) => d.hoi).filter(Boolean);

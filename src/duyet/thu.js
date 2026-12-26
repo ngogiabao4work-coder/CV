@@ -130,7 +130,7 @@ export function soanThu(tin, kl, kho, viet = {}) {
   if (/(?:cv|resume|ho so)[^.\n]{0,40}(?:tieng anh|in english)|english (?:cv|resume)/.test(cach)) nhac.push('Tin đòi CV tiếng Anh');
   if (/bang diem|transcript/.test(cach)) nhac.push('Tin có nhắc bảng điểm, xem lại có phải gửi kèm không');
   if (!den) nhac.push(c.link ? 'Tin nhận hồ sơ qua trang web, dùng thư này cho ô giới thiệu' : 'Tin không ghi email, xem lại cách nộp trong tin');
-  if (!kho.viec.length) nhac.push('Kho chưa có việc nào. Thêm việc ở phần CV thì thư tự có nội dung');
+  if (!kho.viec.length) nhac.push('Bạn chưa ghi việc đã làm nào. Thêm ở phần CV thì thư tự có nội dung');
   else if (!viec.some((v) => kl.yeu_cau.some((y) => y.viec.some((x) => x.id === v.id)))) nhac.push('Chưa có việc nào khớp yêu cầu của tin, xem lại phần đã làm trước khi gửi');
   if (viec.some((v) => v.kieu === 'ai_ho_tro')) nhac.push('Có việc làm với AI hỗ trợ, được hỏi thì nói rõ phần nào bạn tự làm');
   return { den, tieu_de, noi_dung, mailto: mailto(den, tieu_de, noi_dung), nhac };

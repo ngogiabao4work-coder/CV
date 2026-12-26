@@ -37,14 +37,14 @@ export function moGom(app, { NGUON = TAT_CA, taoDi = taoNguoiDi, chrome = taoChr
   const layNguon = (id) => {
     const n = Number(id);
     const r = Number.isSafeInteger(n) && n > 0 ? q.mot.get(n) : null;
-    if (!r) throw khongThay('nguồn này');
+    if (!r) throw khongThay('trang này');
     return r;
   };
 
   /** Chạy một nguồn, đưa từng tin cho nhan(tin). Trả về {thay, daCo, loi}: loi là lỗi làm nguồn dừng, null nếu êm. */
   async function chayNguon(r, { toiDaTin, thu = false, nhan }) {
     const loai = timLoai(r.loai);
-    if (!loai) return { thay: 0, daCo: 0, loi: new LoiTrang('Bản app này không còn loại nguồn này. Xoá nguồn rồi thêm lại.') };
+    if (!loai) return { thay: 0, daCo: 0, loi: new LoiTrang('Bản app này không còn hỗ trợ trang này. Xoá rồi thêm lại.') };
     const dem = { thay: 0, daCo: 0 };
     const hieu = AbortSignal.any([huy.signal, AbortSignal.timeout(TOI_DA_LAU)]);
     const cd = (k) => app.caiDat.lay(k);
@@ -179,7 +179,7 @@ export function moGom(app, { NGUON = TAT_CA, taoDi = taoNguoiDi, chrome = taoChr
     /** Gom ở nền. Có nguonId: chạy đúng nguồn đó, kể cả đang bị chặn hay đang tắt (người dùng bấm). Không có: mọi nguồn đang bật, trừ nguồn bị chặn. */
     chay(nguonId) {
       const cac = nguonId === undefined || nguonId === null ? tuChay() : [layNguon(nguonId)];
-      if (!cac.length) throw new Loi('khong_nguon', 'Chưa có nguồn nào gom được. Bật một nguồn, hoặc xử lý nguồn đang bị chặn.');
+      if (!cac.length) throw new Loi('khong_nguon', 'Chưa có trang nào gom được. Bật một trang, hoặc xử lý trang đang bị chặn.');
       chayNhieu(cac);
     },
     /** Gom thử, không lưu: {tin: tối đa 5, loi} */
@@ -232,7 +232,7 @@ export function moGom(app, { NGUON = TAT_CA, taoDi = taoNguoiDi, chrome = taoChr
 
 /** Dọn cấu hình theo các trường loại đó khai báo. Mật khẩu không bao giờ nằm trong cấu hình. */
 export function donCauHinh(loai, vao) {
-  if (vao !== undefined && (typeof vao !== 'object' || vao === null || Array.isArray(vao))) throw new Loi('sai', 'Phần điền của nguồn bị hỏng. Tải lại trang rồi thử lại.');
+  if (vao !== undefined && (typeof vao !== 'object' || vao === null || Array.isArray(vao))) throw new Loi('sai', 'Phần điền của trang bị hỏng. Tải lại trang rồi thử lại.');
   const c = {};
   for (const t of loai.truong) {
     if (t.kieu === 'mat_khau') continue;

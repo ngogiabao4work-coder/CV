@@ -60,7 +60,7 @@ export const truongLink = (goiY, macDinh) => ({ khoa: 'link', ten: 'Link trang d
 export function kiemLink(cauHinh, { duocTrong = false } = {}) {
   const cac = String(cauHinh?.link ?? '').split(/\s+/).filter(Boolean);
   if (!cac.length && !duocTrong) throw new Loi('thieu', 'Cần dán ít nhất một link.');
-  if (cac.length > 5) throw new Loi('nhieu', 'Tối đa 5 link một nguồn. Tách thành hai nguồn.');
+  if (cac.length > 5) throw new Loi('nhieu', 'Tối đa 5 link một lần thêm. Tách ra làm hai.');
   for (const l of cac) if (!linkSach(l) || !duocDi(l)) throw new Loi('link_sai', `Link này không mở được: ${cat(l, 60)}. Chép lại cả dòng bắt đầu bằng https://`);
   return { link: cac.map(linkSach).join('\n') };
 }

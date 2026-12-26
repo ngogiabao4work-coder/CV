@@ -18,7 +18,7 @@ function kiemTheo(mau, ten) {
     if (!ma.length) throw new Loi('thieu', 'Cần ít nhất một mã công ty.');
     const sai = ma.find((m) => !/^[\w.-]{2,60}$/.test(m));
     if (sai) throw new Loi('sai', `"${sai.slice(0, 40)}" không phải mã công ty trên ${ten}.`);
-    if (ma.length > 25) throw new Loi('nhieu', 'Tối đa 25 công ty một nguồn. Tách thành hai nguồn.');
+    if (ma.length > 25) throw new Loi('nhieu', 'Tối đa 25 công ty một lần thêm. Tách ra làm hai.');
     return { cong_ty: ma.join('\n') };
   };
 }

@@ -59,7 +59,7 @@ export function taoChrome({ thuMuc, log = () => {}, nap = () => import('playwrig
     },
     /** Mở một trang cho người dùng tự đăng nhập hoặc tự qua bước kiểm tra. Cửa sổ để nguyên đó. */
     async moCho(url) {
-      if (!duoc(url)) throw new Loi('link_sai', 'Link của nguồn này không mở được. Sửa lại link rồi thử.');
+      if (!duoc(url)) throw new Loi('link_sai', 'Link của trang này không mở được. Sửa lại link rồi thử.');
       const c = await mo();
       const t = c.pages().find((p) => p.url() === 'about:blank') ?? (await c.newPage());
       await t.bringToFront().catch(() => {});

@@ -2,49 +2,62 @@ import { h, thay, bt } from '../dom.js';
 import { lay, gui, sua, dat, xoa, kho } from '../goi.js';
 import { hien } from '../ngay.js';
 import { boDau } from '../chu.js';
-import { VUNG, MUC, dau, nut, chuNut, bao, ban, baoLoi, tai, trong, loiKhung, hop, hoi, o, oDai, oNgay, nhap, chonMot } from '../khung.js';
+import { VUNG, nut, chuNut, nhanTron, bao, ban, baoLoi, tai, loiKhung, hop, hoi, o, oDai, oNgay, nhap, chonMot } from '../khung.js';
 
 const KIEU = [['tu_lam', 'Tự làm'], ['nhom', 'Làm nhóm'], ['ai_ho_tro', 'Có AI hỗ trợ']];
 const TEN_KIEU = Object.fromEntries(KIEU);
 const NHOM = { cung: 'Chuyên môn', cong_cu: 'Công cụ', ngoai_ngu: 'Ngoại ngữ', mem: 'Kỹ năng mềm', dieu_kien: 'Khác' };
+// Bốn mức kỹ năng, dùng cùng một cách gọi ở mọi chỗ trong màn này.
+const MUC = { co: ['Có rồi', 'tot'], moi_hoc: ['Mới học', ''], chua_tung: ['Còn thiếu', 'chu-y'], chua_hoi: ['Chưa trả lời', 'im'] };
+const TRA_LOI = [['co', 'Có rồi'], ['moi_hoc', 'Mới học'], ['chua_tung', 'Chưa có']];
+const SO_CAN = 8;
+const SO_VIEC = 6;
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 export function mo({ vo, duong, signal }) {
   let d = null;
-  let chonKn = null; // kỹ năng đang soi: sáng lên những việc chứng minh nó
-  const oDk = h('section', { class: 'dk-khai', 'aria-labelledby': 'td-dk' });
-  const oBa = h('div', { class: 'ba-cot' });
+  let chonKn = null; // kỹ năng đang mở ra xem
+  let hetCan = false;
+  let hetViec = false;
+  let suaLich = false;
+  const oNut = h('div', { class: 'cum' });
+  const oDk = h('section', { class: 'tam', 'aria-labelledby': 'td-dk' });
+  const oThan = h('div', { class: 'cv-than' });
+  const aiDoc = Boolean(kho.cai_dat.ai_doc_cv);
+  const oChuDau = h('p', { class: 'nhat' }, aiDoc ? 'Bạn đang cho AI đọc kỹ năng và việc đã làm, sau khi bỏ tên, số điện thoại, email.' : 'Mọi thứ ở phần này nằm trên máy bạn, không gửi đi đâu.');
   thay(vo, h('div', { class: 'trang' },
-    h('div', { class: 'dau-trang' }, h('div', {}, h('h1', {}, 'CV'), h('p', { class: 'nhat' }, kho.cai_dat.ai_doc_cv ? 'Bạn đang cho AI đọc kỹ năng và việc đã làm, sau khi bỏ tên, số điện thoại, email.' : 'Mọi thứ ở phần này nằm trên máy bạn, không gửi đi đâu.')),
-      h('div', { class: 'cum' }, nut('Dán CV hoặc thả .docx', () => hopNhap(), { bieu: 'them' }), nut('Thêm một việc', () => hopViec(null)))),
-    oDk, oBa));
+    h('div', { class: 'dau-trang' }, h('div', {}, h('h1', {}, 'CV của bạn'), oChuDau), oNut),
+    oThan));
+  const viecCo = () => (d.viec ?? []).filter((v) => v.trang_thai !== 'sai');
+  const veHet = () => { veDk(); veThan(); };
+  let giuMau = false; // đang gõ dở lịch thì tải lại dữ liệu không được xoá mất chữ
 
   async function taiCv() {
-    if (!d) thay(oBa, tai(5));
+    if (!d) thay(oThan, tai(5));
     try {
       d = await lay('/api/cv', signal);
-      veDk();
-      veBa();
+      if (!giuMau || !oDk.querySelector('.dk-mau')) veDk();
+      veThan();
     } catch (e) {
       if (e.name === 'AbortError') return;
-      thay(oDk);
-      thay(oBa, loiKhung(e, taiCv));
+      thay(oNut);
+      thay(oThan, loiKhung(e, taiCv));
     }
   }
 
-  /* ---------- Điều kiện đi làm ---------- */
-  function veDk(suaDi = false) {
+  /* ---------- Lịch của bạn ---------- */
+  function veDk() {
     const k = d.dieu_kien ?? {};
     const trongHet = !k.bat_dau_tu && !k.ngay_tuan && !k.so_thang && !k.khu_vuc?.length;
-    if (!trongHet && !suaDi) {
+    if (!trongHet && !suaLich) {
       const muc = [
         ['Bắt đầu từ', k.bat_dau_tu && hien(k.bat_dau_tu)],
-        ['Mỗi tuần', k.ngay_tuan && `${k.ngay_tuan} ngày${k.toan_thoi_gian ? ', cả ngày' : ''}`],
+        ['Mỗi tuần', k.ngay_tuan ? `${k.ngay_tuan} ngày${k.toan_thoi_gian === true ? ', cả ngày' : k.toan_thoi_gian === false ? ', nửa ngày' : ''}` : k.toan_thoi_gian === true ? 'làm cả ngày' : k.toan_thoi_gian === false ? 'làm nửa ngày' : null],
         ['Trong', k.so_thang && `${k.so_thang} tháng`],
         ['Ở', k.khu_vuc?.length && k.khu_vuc.map((v) => VUNG[v] ?? v).join(', ')],
         ['Còn là sinh viên tới', k.con_sv_toi && hien(k.con_sv_toi)],
       ];
-      return thay(oDk, h('h2', { id: 'td-dk', class: 'an-chu' }, 'Điều kiện đi làm'), h('dl', { class: 'dk-dong' }, muc.map(([t, v]) => h('div', {}, h('dt', {}, t), h('dd', { class: !v && 'chua-ro' }, v || 'chưa khai')))), nut('Sửa', () => { veDk(true); oDk.querySelector('input')?.focus(); }));
+      return thay(oDk, h('div', { class: 'lich' }, h('h2', { id: 'td-dk' }, 'Lịch của bạn'), h('dl', {}, muc.map(([t, v]) => h('div', {}, h('dt', {}, t), h('dd', { class: !v && 'nhat' }, v || 'chưa điền')))), nut('Sửa', () => { suaLich = true; veHet(); oDk.querySelector('input')?.focus(); }, { bieu: 'chinh', 'aria-label': 'Sửa lịch của bạn' })));
     }
     const bd = oNgay({ gia: k.bat_dau_tu, huong: 'toi', nhan: 'Đi làm được từ ngày' });
     const sv = oNgay({ gia: k.con_sv_toi, huong: 'toi', nhan: 'Còn là sinh viên tới' });
@@ -52,8 +65,9 @@ export function mo({ vo, duong, signal }) {
     const tg = chonMot('Làm cả ngày được không', [[true, 'Cả ngày'], [false, 'Chỉ nửa ngày']], k.toan_thoi_gian);
     const th = nhap({ value: k.so_thang ?? '', inputmode: 'numeric', class: 'nhap ngan', 'aria-label': 'Số tháng' });
     const kv = Object.entries(VUNG).filter(([v]) => v !== 'khac').map(([v, ten]) => [v, h('input', { type: 'checkbox', checked: (k.khu_vuc ?? []).includes(v) }), ten]);
+    giuMau = true;
     thay(oDk, h('div', { class: 'dk-mau' },
-      h('div', {}, h('h2', { id: 'td-dk' }, trongHet ? 'Bạn đi làm được khi nào, ở đâu?' : 'Điều kiện đi làm'), h('p', { class: 'nhat' }, 'App dùng mấy câu này để báo tin nào vướng ngày, vướng chỗ. Chưa chắc câu nào thì để trống.')),
+      h('div', {}, h('h2', { id: 'td-dk' }, trongHet ? 'Bạn đi làm được khi nào, ở đâu?' : 'Lịch của bạn'), h('p', { class: 'nhat' }, 'Có lịch thì app báo được tin nào vướng ngày, vướng chỗ. Chưa chắc câu nào thì để trống.')),
       h('div', { class: 'luoi hai' },
         oDai('Đi làm được từ ngày', bd.el), oDai('Mỗi tuần mấy ngày', nt.el), oDai('Một ngày', tg.el),
         oDai('Làm được mấy tháng', th), oDai('Còn là sinh viên tới', sv.el, 'Ngày dự kiến tốt nghiệp')),
@@ -65,82 +79,145 @@ export function mo({ vo, duong, signal }) {
         if (soThang !== null && !(soThang > 0 && soThang <= 24)) { th.setAttribute('aria-invalid', 'true'); return th.focus(); }
         ban(e.currentTarget, 'Đang lưu…', async () => {
           await dat('/api/cv/dieu-kien', { bat_dau_tu: bd.lay(), ngay_tuan: nt.lay(), so_thang: soThang, khu_vuc: kv.filter(([, i]) => i.checked).map(([v]) => v), con_sv_toi: sv.lay(), toan_thoi_gian: tg.lay() });
+          suaLich = false;
+          giuMau = false;
           await taiCv();
-          bao('Đã lưu. Các tin được so lại theo điều kiện này.');
+          bao('Đã lưu. Các tin được so lại theo lịch này.');
         });
-      }, { kieu: 'chinh' }), !trongHet && nut('Thôi', () => veDk()))));
+      }, { kieu: 'luu-lich' }), !trongHet && nut('Thôi', () => { suaLich = false; veHet(); }))));
   }
 
-  /* ---------- Ba cột ---------- */
-  function veBa() {
-    const viec = (d.viec ?? []).filter((v) => v.trang_thai !== 'sai');
-    const ten = Object.fromEntries((d.danh_muc ?? []).map((k) => [k.id, k.ten]));
+  /* ---------- Phần thân ---------- */
+  function veThan() {
+    const viec = viecCo();
     const can = d.can ?? [];
-    const lonNhat = Math.max(1, ...can.map((c) => c.so_tin));
+    // Cả màn chỉ có một nút xanh đậm: đang khai lịch thì đó là nút Lưu.
+    oDk.querySelector('.luu-lich')?.classList.toggle('chinh', viec.length > 0);
+    thay(oNut, viec.length > 0 && [nut('Dán CV khác', () => hopNhap(), { bieu: 'tep' }), nut('Thêm việc đã làm', () => hopViec(null), { bieu: 'them', kieu: oDk.querySelector('.lich') ? 'chinh' : '' })]);
+    oChuDau.hidden = !viec.length && !aiDoc; // lúc trống thì thẻ Dán CV đã nói rồi
+    // Chưa có việc nào thì dán CV là bước đầu tiên; có rồi thì lịch đứng trên cùng.
+    thay(oThan,
+      !viec.length && oBuocDau(),
+      oDk,
+      can.length > 0 && veHoi(can),
+      (can.length > 0 || viec.length > 0) && h('div', { class: 'cv-doi' }, veCan(can), veThieu(can)),
+      viec.length > 0 && veViec(viec));
+  }
+  const oBuocDau = () => h('section', { class: 'tam cv-dau', 'aria-labelledby': 'td-dau' },
+    h('div', { class: 'cv-dau-chu' }, h('h2', { id: 'td-dau' }, 'Bắt đầu bằng cách dán CV'), h('p', {}, 'App đọc CV rồi tách thành từng việc bạn đã làm, bạn chọn đúng hay sai. Sau đó app biết tin nào hợp và bạn còn thiếu gì.'), !aiDoc && h('p', { class: 'nhat' }, 'CV nằm trên máy bạn, app không gửi nó đi đâu.')),
+    h('div', { class: 'cum' }, nut('Dán CV', () => hopNhap(), { kieu: 'chinh to', bieu: 'tep' }), nut('Tự ghi từng việc', () => hopViec(null), { kieu: 'nhe' })));
+
+  async function datMuc(c, muc) {
+    try {
+      await dat(`/api/cv/ky-nang/${encodeURIComponent(c.id)}`, { muc });
+      await taiCv();
+      return true;
+    } catch (e) {
+      baoLoi(e);
+      return false;
+    }
+  }
+  /** Nhiều tin đòi mà app chưa hỏi: phải hỏi ra, không được coi là "không thiếu". */
+  const conHoi = (can) => can.filter((c) => !c.muc && c.bat_buoc > 0 && c.so_tin >= 2);
+  function veHoi(can) {
+    const het = conHoi(can);
+    if (!het.length) return null;
+    const traLoi = (c, muc, chu) => async (e) => {
+      const nutBam = e.currentTarget;
+      nutBam.closest('.hoi-nut').querySelectorAll('button').forEach((b) => { b.disabled = true; });
+      if (!(await datMuc(c, muc))) return veThan();
+      (oThan.querySelector('.hoi-nut button') ?? oThan.querySelector('#td-can'))?.focus();
+      bao(`Đã ghi ${c.ten}: ${chu.toLowerCase()}.`, { nut: [['Hoàn tác', () => datMuc(c, null)]] });
+    };
+    return h('section', { class: 'tam cv-hoi', 'aria-labelledby': 'td-hoi' },
+      h('div', {}, h('h2', { id: 'td-hoi' }, 'Bạn có những thứ này chưa?'), h('p', { class: 'nhat' }, `Còn ${het.length} câu, trả lời xong thì kết quả bên dưới mới đúng. Chỉ chọn “Có rồi” khi bạn đã dùng thật và kể lại được lúc phỏng vấn.`)),
+      h('ul', { class: 'hoi-ds' }, het.slice(0, 3).map((c) => h('li', {}, h('h3', {}, c.ten), h('p', { class: 'nho' }, `${c.so_tin} tin cần`),
+        h('div', { class: 'hoi-nut', role: 'group', 'aria-label': `Bạn có ${c.ten} chưa?` }, TRA_LOI.map(([m, chu]) => nut(chu, traLoi(c, m, chu))))))));
+  }
+
+  /* ---------- Nhà tuyển dụng hay cần ---------- */
+  function veCan(can) {
     const mucKn = new Map((d.ky_nang ?? []).map((k) => [k.id, k]));
-    // Nhiều tin đòi mà app chưa hỏi: phải nói ra, không được coi là "không thiếu".
-    const chuaHoi = can.filter((c) => !c.muc && c.bat_buoc > 0 && c.so_tin >= 2).slice(0, 3);
     const khac = (d.ky_nang ?? []).filter((k) => k.muc && !can.some((c) => c.id === k.id));
-    thay(oBa,
-      h('section', { class: 'cot-co', 'aria-labelledby': 'td-co' }, h('div', { class: 'cot-dau' }, h('h2', { id: 'td-co' }, 'Đã có'), h('span', { class: 'nhat' }, viec.length ? `${viec.length} việc đã làm` : '')),
-        viec.length ? h('ul', { class: 'viec-ds' }, viec.map((v) => dongViec(v, ten))) : trong('Kho còn trống', 'Dán CV một lần, app tách ra từng việc để bạn tick đúng sai.', nut('Dán CV', () => hopNhap(), { kieu: 'chinh' }))),
-      h('section', { class: 'cot-can', 'aria-labelledby': 'td-can' }, h('div', { class: 'cot-dau' }, h('h2', { id: 'td-can' }, 'Cần'), h('span', { class: 'nhat' }, d.so_tin_xet ? `đếm từ ${d.so_tin_xet} tin hợp với bạn` : '')),
-        can.length ? [h('p', { class: 'chu-giai nho' }, ['co', 'moi_hoc', 'chua_tung', 'chua_hoi'].map((m) => h('span', {}, dau(m), MUC[m]))),
-          h('ul', { class: 'can-ds' }, can.map((c) => dongCan(c, lonNhat, mucKn.get(c.id))))] : trong('Chưa có tin để đếm', 'Gom vài tin về, phần này sẽ cho biết nhà tuyển dụng đòi gì nhiều nhất.', h('a', { class: 'nut', href: '#/gom' }, 'Sang Gom')),
-        khac.length > 0 && h('details', {}, h('summary', {}, `Bạn có thêm ${khac.length} kỹ năng chưa tin nào đòi`), h('p', {}, khac.map((k) => k.ten).join(', ')))),
-      h('section', { class: 'cot-thieu', 'aria-labelledby': 'td-thieu' }, h('div', { class: 'cot-dau' }, h('h2', { id: 'td-thieu' }, 'Đang thiếu'), h('span', { class: 'nhat' }, d.thieu?.length ? 'bù cái nào cũng được, mỗi lúc một cái' : '')),
-        chuaHoi.length > 0 && h('div', { class: 'bai chua-hoi' }, h('p', {}, 'App chưa biết bạn có dùng mấy thứ này không, bấm để trả lời:'),
-          h('div', { class: 'cum' }, chuaHoi.map((c) => nut(`${c.ten} (${c.so_tin} tin đòi)`, () => {
-            chonKn = c.id;
-            veBa();
-            const o = oBa.querySelector(`[data-can="${CSS.escape(c.id)}"]`);
-            o?.scrollIntoView({ block: 'center' });
-            o?.querySelector('.can-dong')?.focus();
-          })))),
-        d.thieu?.length ? h('ol', { class: 'thieu-ds' }, d.thieu.map(dongThieu)) : h('p', { class: 'nhat trong-nho' }, chuaHoi.length ? 'Trả lời xong app mới nói được bạn thiếu gì.' : can.length ? 'Chưa thấy thiếu thứ gì đáng kể. Cứ đi nộp.' : 'Có tin và có kho việc rồi thì app mới biết bạn thiếu gì.'),
-        d.thieu?.length > 0 && h('p', { class: 'nhat' }, 'Thiếu một hai thứ vẫn nộp được, đừng chờ bù xong.')));
-    soi();
+    const ds = hetCan ? can : can.slice(0, SO_CAN);
+    return h('section', { class: 'tam', 'aria-labelledby': 'td-can' },
+      h('div', { class: 'cv-muc-dau' }, h('h2', { id: 'td-can', tabindex: '-1' }, 'Nhà tuyển dụng hay cần'), can.length > 0 && h('p', { class: 'nhat' }, `Đếm từ ${d.so_tin_xet} tin hợp với bạn. Bấm vào từng dòng để xem kỹ hoặc sửa.`)),
+      can.length ? h('ul', { class: 'can-ds' }, ds.map((c) => dongCan(c, mucKn.get(c.id)))) : [h('p', {}, 'Chưa có tin nào để đếm. Gom vài tin về thì phần này cho biết nhà tuyển dụng hay cần gì.'), h('div', { class: 'cum' }, h('a', { class: 'nut', href: '#/gom' }, 'Sang phần Gom'))],
+      can.length > SO_CAN && nut(hetCan ? 'Thu gọn' : `Xem thêm ${can.length - SO_CAN} kỹ năng`, () => {
+        hetCan = !hetCan;
+        veThan();
+        oThan.querySelector(hetCan ? `.can-ds > li:nth-child(${SO_CAN + 1}) button` : '#td-can')?.focus();
+      }, { kieu: 'nhe' }),
+      khac.length > 0 && h('details', {}, h('summary', {}, `Bạn còn có ${khac.length} kỹ năng chưa tin nào cần`), h('p', {}, khac.map((k) => k.ten).join(', '))));
   }
-  function dongViec(v, ten) {
-    return h('li', { class: 'viec', 'data-viec': v.id, 'data-kn': (v.ky_nang ?? []).join(' ') },
-      h('div', { class: 'viec-dau' }, h('h3', {}, v.ten), chuNut('Sửa', () => hopViec(v), { 'aria-label': `Sửa ${v.ten}` })),
-      v.mo_ta && h('p', {}, v.mo_ta),
-      h('p', { class: 'nho' }, [TEN_KIEU[v.kieu], v.so_lieu].filter(Boolean).join(' · ')),
-      h('p', { class: `nho ${v.bang_chung ? '' : 'chua-ro'}` }, v.bang_chung ? `Xem ở: ${v.bang_chung}` : 'Chưa có gì để chứng minh'),
-      v.ky_nang?.length > 0 && h('p', { class: 'viec-kn nho' }, v.ky_nang.map((k) => ten[k] ?? k).join(', ')));
-  }
-  function dongCan(c, lonNhat, kn) {
+  function dongCan(c, kn) {
     const muc = c.muc ?? kn?.muc ?? 'chua_hoi';
-    const b = h('button', { type: 'button', class: 'can-dong', 'aria-expanded': String(chonKn === c.id), onclick: () => {
-      chonKn = chonKn === c.id ? null : c.id;
-      veBa();
-      oBa.querySelector(`[data-can="${CSS.escape(c.id)}"] .can-dong`)?.focus();
+    const mo1 = chonKn === c.id;
+    const bb = c.bat_buoc ?? 0;
+    const b = h('button', { type: 'button', class: 'can-dong', 'aria-expanded': String(mo1), onclick: () => {
+      chonKn = mo1 ? null : c.id;
+      veThan();
+      oThan.querySelector(`[data-can="${CSS.escape(c.id)}"] .can-dong`)?.focus();
     } },
-      dau(muc), h('span', { class: 'can-ten' }, c.ten, h('span', { class: 'an-chu' }, `, ${MUC[muc]}`)),
-      h('span', { class: 'can-so' }, h('b', { class: 'so' }, String(c.so_tin)), h('span', { class: 'nho' }, ` tin, ${c.bat_buoc ?? 0} bắt buộc`)),
-      h('span', { class: 'can-thanh', 'aria-hidden': 'true' }, h('i', { class: 'tong', '--phan': c.so_tin / lonNhat }), h('i', { class: 'bat-buoc', '--phan': (c.bat_buoc ?? 0) / lonNhat })));
-    return h('li', { 'data-can': c.id }, b, chonKn === c.id && h('div', { class: 'can-than' },
-      kn?.viec?.length ? h('p', {}, 'Chứng minh bằng: ', kn.viec.map((v) => v.ten).join('; ')) : h('p', {}, 'Chưa có việc nào chứng minh.'),
-      h('div', { class: 'cum' }, chonMot(`Mức ${c.ten}`, [['co', 'Có dùng thật'], ['moi_hoc', 'Mới học'], ['chua_tung', 'Chưa từng']], c.muc ?? null, async (m) => {
-        try {
-          await dat(`/api/cv/ky-nang/${encodeURIComponent(c.id)}`, { muc: m });
-          await taiCv();
-        } catch (e) {
-          baoLoi(e);
-        }
-      }).el, chuNut('Thêm việc có dùng', () => hopViec(null, [c.id])))));
+      h('span', { class: 'can-ten' }, c.ten), nhanTron(...MUC[muc]),
+      h('span', { class: 'can-thanh', 'aria-hidden': 'true' }, h('i', { '--phan': c.so_tin / Math.max(1, d.so_tin_xet) })),
+      h('span', { class: 'can-so nho' }, `${c.so_tin} tin cần, ${bb === c.so_tin ? 'đều bắt buộc' : bb ? `${bb} tin bắt buộc` : 'có thì tốt'}`), bt('mo_rong'));
+    return h('li', { 'data-can': c.id, class: mo1 && 'dang-mo' }, b, mo1 && h('div', { class: 'can-than' },
+      kn?.viec?.length ? h('div', {}, h('p', { class: 'nhat' }, 'Chứng minh bằng việc bạn đã làm:'), kn.viec.map((v) => chuNut(v.ten, () => toiViec(v.id)))) : h('p', { class: 'nhat' }, 'Chưa có việc nào bạn đã làm để chứng minh.'),
+      h('div', { class: 'cum' }, chonMot(`Bạn có ${c.ten} chưa?`, TRA_LOI, c.muc ?? null, async (m) => {
+        if (await datMuc(c, m)) oThan.querySelector(`[data-can="${CSS.escape(c.id)}"] input:checked`)?.focus();
+        else veThan();
+      }).el, nut('Thêm việc có dùng', () => hopViec(null, [c.id]), { kieu: 'nhe', bieu: 'them' }))));
   }
-  const KIEU_THIEU = { chua_ghi: 'Đã làm nhưng kho chưa ghi', chua_chung_minh: 'Có rồi nhưng chưa có gì chứng minh', chua_tung: 'Chưa từng làm' };
-  const dongThieu = (t) => h('li', {},
-    h('h3', {}, t.ten), h('p', { class: 'nho' }, `${KIEU_THIEU[t.kieu] ?? ''}, ${t.so_tin} tin đòi`),
-    t.goi_y && h('div', { class: 'bai' },
-      h('p', {}, h('strong', {}, t.goi_y.ten), t.goi_y.gio && h('span', { class: 'nhat' }, `, khoảng ${t.goi_y.gio} giờ`)),
-      h('ol', { class: 'bai-buoc' }, (t.goi_y.buoc ?? []).map((b) => h('li', {}, b))),
-      t.goi_y.ra_gi && h('p', {}, h('span', { class: 'nhat' }, 'Xong thì có: '), t.goi_y.ra_gi)),
-    h('div', { class: 'cum' }, nut(t.kieu === 'chua_tung' ? 'Làm xong, ghi vào kho' : 'Ghi vào kho', () => hopViec(null, [t.id]))));
-  /** Chọn một kỹ năng ở cột Cần thì việc chứng minh nó sáng lên ở cột Đã có. */
-  function soi() {
-    for (const li of oBa.querySelectorAll('.viec')) li.classList.toggle('mo-di', Boolean(chonKn) && !li.dataset.kn.split(' ').includes(chonKn));
+
+  /* ---------- Nên bổ sung ---------- */
+  const KIEU_THIEU = { chua_ghi: 'Bạn có rồi, nhưng chưa ghi việc nào có dùng tới', chua_chung_minh: 'Chưa có con số hay tệp nào để chứng minh', chua_tung: 'Bạn chưa có' };
+  function veThieu(can) {
+    const ds = d.thieu ?? [];
+    return h('section', { class: 'tam', 'aria-labelledby': 'td-thieu' },
+      h('div', { class: 'cv-muc-dau' }, h('h2', { id: 'td-thieu' }, 'Nên bổ sung'), ds.length > 0 && h('p', { class: 'nhat' }, 'Làm cái nào trước cũng được. Thiếu một hai thứ vẫn nộp được, đừng chờ bù xong.')),
+      ds.length ? h('ol', { class: 'thieu-ds' }, ds.map(dongThieu))
+        : h('p', { class: 'nhat' }, conHoi(can).length ? 'Trả lời mấy câu ở trên xong app mới nói được bạn thiếu gì.' : can.length ? 'Chưa thấy thiếu thứ gì đáng kể. Cứ đi nộp.' : 'Có tin tuyển và có việc bạn đã làm thì app mới biết bạn thiếu gì.'));
+  }
+  function dongThieu(t) {
+    const buoc = t.goi_y?.buoc ?? [];
+    // Đã có việc dùng tới mà thiếu bằng chứng thì sửa chính việc đó, không ghi thêm việc mới.
+    const san = t.kieu === 'chua_chung_minh' && viecCo().find((v) => v.ky_nang?.includes(t.id));
+    return h('li', {},
+      h('div', {}, h('h3', {}, t.ten), h('p', { class: 'nho' }, `${KIEU_THIEU[t.kieu] ?? ''}. ${t.so_tin} tin cần.`)),
+      t.goi_y && h('p', {}, t.goi_y.ten, t.goi_y.gio && h('span', { class: 'nhat' }, `, khoảng ${t.goi_y.gio} giờ`)),
+      t.goi_y && h('details', {}, h('summary', {}, `Xem cách làm, ${buoc.length} bước`), h('ol', { class: 'thieu-buoc' }, buoc.map((b) => h('li', {}, b))), t.goi_y.ra_gi && h('p', {}, h('span', { class: 'nhat' }, 'Xong thì có: '), t.goi_y.ra_gi)),
+      h('div', {}, san ? nut('Bổ sung vào việc đã ghi', () => hopViec(san), { 'aria-label': `Bổ sung vào việc đã ghi: ${san.ten}` }) : nut(t.kieu === 'chua_tung' ? 'Làm xong rồi, ghi lại' : 'Ghi việc có dùng', () => hopViec(null, [t.id]), { 'aria-label': `Ghi việc có dùng ${t.ten}` })));
+  }
+
+  /* ---------- Việc bạn đã làm ---------- */
+  function veViec(viec) {
+    const ten = Object.fromEntries((d.danh_muc ?? []).map((k) => [k.id, k.ten]));
+    return h('section', { class: 'tam', 'aria-labelledby': 'td-co' },
+      h('div', { class: 'cv-muc-dau' }, h('h2', { id: 'td-co' }, `Việc bạn đã làm (${viec.length})`), h('p', { class: 'nhat' }, 'App chỉ lấy từ đây để viết thư và so với tin, nên ghi càng thật càng tốt.')),
+      h('ul', { class: 'viec-ds' }, (hetViec ? viec : viec.slice(0, SO_VIEC)).map((v) => h('li', { class: 'viec', 'data-viec': v.id, tabindex: '-1' },
+        h('div', { class: 'viec-dau' }, h('h3', {}, v.ten), nut('Sửa', () => hopViec(v), { kieu: 'nhe', 'aria-label': `Sửa ${v.ten}` })),
+        v.mo_ta && h('p', { class: 'nhat' }, v.mo_ta),
+        h('p', { class: 'nho' }, [TEN_KIEU[v.kieu], v.so_lieu, v.bang_chung ? `xem ở ${v.bang_chung}` : 'chưa có tệp hay link để xem'].filter(Boolean).join(' · ')),
+        v.ky_nang?.length > 0 && h('p', { class: 'viec-kn' }, v.ky_nang.map((k) => nhanTron(ten[k] ?? k, 'im')))))),
+      viec.length > SO_VIEC && nut(hetViec ? 'Thu gọn' : `Xem thêm ${viec.length - SO_VIEC} việc`, () => {
+        hetViec = !hetViec;
+        veThan();
+        if (hetViec) oThan.querySelector(`.viec:nth-child(${SO_VIEC + 1})`)?.focus();
+        else oThan.querySelector('#td-co')?.scrollIntoView({ block: 'center' });
+      }, { kieu: 'nhe' }));
+  }
+  /** Cuộn tới một việc và làm nó nổi lên. */
+  function toiViec(id) {
+    if (viecCo().findIndex((v) => v.id === id) >= SO_VIEC && !hetViec) {
+      hetViec = true;
+      veThan();
+    }
+    const li = oThan.querySelector(`[data-viec="${id}"]`);
+    for (const x of oThan.querySelectorAll('.chi-toi')) x.classList.remove('chi-toi');
+    li?.classList.add('chi-toi');
+    li?.focus({ preventScroll: true });
+    li?.scrollIntoView({ block: 'center' });
   }
 
   /* ---------- Sửa một việc ---------- */
@@ -177,7 +254,7 @@ export function mo({ vo, duong, signal }) {
     const f = { ten: nhap({ value: v?.ten ?? '', maxlength: 200, placeholder: 'ví dụ: Lập bảng theo dõi tồn kho cho đồ án' }), mo_ta: nhap({ rows: 3, value: v?.mo_ta ?? '' }), so_lieu: nhap({ value: v?.so_lieu ?? '', placeholder: 'ví dụ: 1.200 mã, 6 tháng dữ liệu' }), bang_chung: nhap({ value: v?.bang_chung ?? '', placeholder: 'tên tệp, link, trang trong báo cáo' }) };
     const kieu = chonMot('Ai làm', KIEU, v?.kieu ?? 'tu_lam');
     const chon = new Set([...(v?.ky_nang ?? []), ...knSan]);
-        const el = h('div', { class: 'luoi' }, o('Việc đã làm', f.ten), o('Cụ thể bạn làm gì', f.mo_ta), h('div', { class: 'luoi hai' }, o('Con số', f.so_lieu, 'Chỉ ghi số có thật'), o('Mở ở đâu ra xem', f.bang_chung)), oDai('Ai làm', kieu.el, 'Ghi thật thì lúc phỏng vấn dễ kể'),
+    const el = h('div', { class: 'luoi' }, o('Việc đã làm', f.ten), o('Cụ thể bạn làm gì', f.mo_ta), h('div', { class: 'luoi hai' }, o('Con số', f.so_lieu, 'Chỉ ghi số có thật'), o('Mở ở đâu ra xem', f.bang_chung)), oDai('Ai làm', kieu.el, 'Ghi thật thì lúc phỏng vấn dễ kể'),
       chonKyNang(chon));
     return { el, f, lay: () => ({ ten: f.ten.value.trim(), mo_ta: f.mo_ta.value.trim(), so_lieu: f.so_lieu.value.trim(), bang_chung: f.bang_chung.value.trim(), kieu: kieu.lay(), ky_nang: [...chon] }) };
   }
@@ -202,9 +279,9 @@ export function mo({ vo, duong, signal }) {
 
   /* ---------- Dán CV rồi tick ---------- */
   function hopNhap() {
-    const chu = nhap({ rows: 12, placeholder: 'Dán toàn bộ chữ trong CV vào đây', 'aria-label': 'Chữ trong CV' });
+    const chu = nhap({ rows: 10, placeholder: 'Dán toàn bộ chữ trong CV vào đây', 'aria-label': 'Chữ trong CV' });
     const tep = h('input', { type: 'file', accept: `.docx,${DOCX}`, hidden: true, onchange: () => tep.files[0] && docTep(tep.files[0]) });
-    const than = h('div', { class: 'luoi vung-tha' }, h('p', {}, 'App đọc bằng luật ngay trên máy, không gửi đi đâu. Đọc xong bạn tick từng việc.'), chu, tep);
+    const than = h('div', { class: 'luoi vung-tha' }, h('p', {}, 'CV dạng PDF: mở tệp ra, nhấn Ctrl+A rồi Ctrl+C, sau đó dán vào ô dưới. CV dạng Word: bấm Chọn tệp .docx hoặc thả tệp vào đây.'), chu, h('p', { class: 'nhat' }, 'App đọc ngay trên máy bạn, không gửi đi đâu. Đọc xong bạn chọn việc nào đúng rồi mới lưu.'), tep);
     const chan = h('div', { class: 'cum rong-het' });
     const { dong } = hop('Dán CV', than, { rong: true, chan });
     const doc = (body) => async () => {
@@ -213,7 +290,7 @@ export function mo({ vo, duong, signal }) {
     };
     const nutDoc = nut('Đọc CV', () => (chu.value.trim() ? ban(nutDoc, 'Đang đọc…', doc({ chu: chu.value })) : chu.focus()), { kieu: 'chinh' });
     const nutTep = nut('Chọn tệp .docx', () => tep.click());
-    thay(chan, nutDoc, nutTep, h('span', { class: 'nho' }, 'hoặc thả tệp .docx vào đây'));
+    thay(chan, nutDoc, nutTep);
     async function docTep(t) {
       tep.value = '';
       if (!/\.docx$/i.test(t.name)) return bao('Chỉ đọc được .docx. CV dạng PDF thì mở ra, chép chữ rồi dán.');
@@ -238,7 +315,7 @@ export function mo({ vo, duong, signal }) {
         const r2 = await gui('/api/cv/luu-nhap', { viec: giu.map(({ dung, ...v }) => v), ky_nang: [...kn] });
         dong();
         await taiCv();
-        bao(`Đã lưu ${r2.so_viec ?? giu.length} việc vào kho.${r2.bo_trung ? ` Bỏ qua ${r2.bo_trung} việc đã có sẵn.` : ''}`);
+        bao(`Đã lưu ${r2.so_viec ?? giu.length} việc.${r2.bo_trung ? ` Bỏ qua ${r2.bo_trung} việc đã có sẵn.` : ''}`);
       }), { kieu: 'chinh' });
       const dem = () => {
         const n = viec.filter((v) => v.dung).length;
@@ -260,7 +337,7 @@ export function mo({ vo, duong, signal }) {
         return li;
       }));
       thay(than,
-        viec.length ? [h('div', { class: 'td-hang' }, h('p', {}, `Đọc được ${viec.length} việc. Việc nào đúng là của bạn?`), chuNut('Đúng hết', () => { ds.querySelectorAll('li').forEach((li, i) => { if (viec[i].dung !== true) li.querySelector('button').click(); }); })), ds] : h('p', {}, 'Không tách được việc nào. Thử dán lại từng đoạn, hoặc thêm tay từng việc.'),
+        viec.length ? [h('div', { class: 'td-hang' }, h('p', {}, `Đọc được ${viec.length} việc. Việc nào đúng là của bạn?`), nut('Đúng hết', () => { ds.querySelectorAll('li').forEach((li, i) => { if (viec[i].dung !== true) li.querySelector('button').click(); }); })), ds] : h('p', {}, 'Không tách được việc nào. Thử dán lại từng đoạn, hoặc thêm tay từng việc.'),
         kn.size > 0 && h('fieldset', {}, h('legend', { class: 'nhan' }, 'Kỹ năng thấy trong CV'), h('div', { class: 'cum thua' }, [...kn].map((k) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: true, onchange: (e) => { if (e.target.checked) kn.add(k); else kn.delete(k); dem(); } }), h('span', {}, ten[k] ?? k))))),
         r.bo_qua?.length > 0 && h('details', {}, h('summary', {}, `${r.bo_qua.length} dòng app bỏ qua`), h('ul', { class: 'nho' }, r.bo_qua.map((x) => h('li', {}, x)))));
       thay(chan, nutLuu, nut('Thôi', dong));
@@ -269,11 +346,7 @@ export function mo({ vo, duong, signal }) {
   }
 
   function theoDuong(dd) {
-    if (dd.hoi.viec) {
-      const li = oBa.querySelector(`[data-viec="${Number(dd.hoi.viec)}"]`);
-      li?.scrollIntoView({ block: 'center' });
-      li?.classList.add('chi-toi');
-    }
+    if (dd.hoi.viec && d) toiViec(Number(dd.hoi.viec));
     if (dd.hoi.dan && d) {
       history.replaceState(null, '', '#/cv');
       hopNhap();

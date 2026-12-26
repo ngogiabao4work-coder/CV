@@ -91,7 +91,7 @@ main:focus, h1:focus { outline: none; }
 
 /* Ô nhập */
 .o { display: grid; gap: 6px; align-content: start; min-width: 0; }
-.o > span:first-child, .o > label, .nhan { font-weight: 600; }
+.o > span:first-child:not(.o-ngay), .o > label, .nhan { font-weight: 600; }
 .o .nho { font-weight: 400; }
 .nhap { width: 100%; min-height: 42px; padding: 8px 12px; background: var(--to); border: 1px solid var(--ke-dam); border-radius: var(--bo-nho); min-width: 0; }
 textarea.nhap { resize: vertical; line-height: 1.6; }

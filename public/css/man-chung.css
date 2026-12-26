@@ -15,7 +15,4 @@ summary:hover { text-decoration: underline; text-underline-offset: 3px; }
 .phim { display: grid; grid-template-columns: max-content 1fr; gap: 10px 24px; align-items: center; }
 .phim dt { display: inline-flex; gap: 4px; }
 .phim kbd { font: 600 13px/1 var(--chu); border: 1px solid var(--ke-dam); border-bottom-width: 2px; border-radius: 7px; padding: 5px 9px; background: var(--to); }
-.con { white-space: nowrap; color: var(--muc-nhat); font-size: 14px; }
-.con b { font-weight: 700; font-size: 17px; color: var(--muc); }
-.con.do, .con.do b { color: var(--do); }
-.con.nhat b { color: inherit; }
+.luoi.hai > .ca-hang { grid-column: 1 / -1; }

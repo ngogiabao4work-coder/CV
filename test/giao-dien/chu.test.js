@@ -73,6 +73,7 @@ test('nhãn trong danh sách không nói khác câu kết luận', () => {
   assert.equal(nhanKet('hoi_them', 'Cứ nộp, hỏi thêm: tin cần 5 ngày.'), 'Nộp, hỏi thêm');
   assert.equal(nhanKet('hoi_them', 'Cân nhắc rồi nộp. Đủ 1/4.'), 'Cân nhắc');
   assert.equal(nhanKet('hoi_them', 'Xem lại trước khi nộp: hạn có thể đã qua.'), 'Xem lại');
-  assert.equal(nhanKet('hoi_them', 'Trả lời vài câu trước đã. Tin đòi SAP, app chưa biết bạn có dùng không.'), 'Chưa đủ để nói');
+  assert.equal(nhanKet('hoi_them', 'Trả lời vài câu trước đã. Tin đòi SAP, app chưa biết bạn có dùng không.'), 'Cần bạn trả lời');
+  assert.equal(nhanKet('hoi_them', 'Hỏi thêm trước đã: tin cần 5 ngày.'), 'Hỏi thêm trước');
   assert.equal(nhanKet(undefined, null), '');
 });

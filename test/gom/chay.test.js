@@ -224,7 +224,7 @@ test('thêm, sửa, xoá nguồn: kiểm chỗ điền, không nhận mật kh�
   assert.equal(o.app.db.prepare('SELECT nguon_id FROM tin').get().nguon_id, null);
   for (const id of [nguon.id, 'abc', '1e3', '-1']) await assert.rejects(o.goi('DELETE', `/api/nguon/${id}`), (e) => e.status === 404);
   o.app.db.exec('UPDATE nguon SET bat = 0');
-  await assert.rejects(o.goi('POST', '/api/gom/chay'), /Chưa có nguồn nào/);
+  await assert.rejects(o.goi('POST', '/api/gom/chay'), /Chưa có trang nào/);
 });
 
 test('nguồn Chrome: xong thì đóng cửa sổ, bị chặn thì để mở; nút Mở Chrome', async (t) => {

@@ -61,7 +61,7 @@ const TRANG_KIEM_TRA = /just a moment|attention required|access denied|are you (
 const DAU_HIEU_MAY_CHAN = /_cf_chl_opt|challenges\.cloudflare\.com\/[^"']*challenge|cf-challenge|px-captcha|captcha-delivery\.com|_Incapsula_Resource|g-recaptcha/i;
 const DUONG_DANG_NHAP = /\/(?:log-?in|sign-?in|dang-?nhap|auth|sso|checkpoint|account\/login)(?:[/?.#]|$)/i;
 
-const DAN = 'App đã dừng nguồn này. Bạn mở trang đó bằng trình duyệt xem còn vào được không, rồi bấm gom lại.';
+const DAN = 'App đã dừng ở trang này. Bạn mở nó bằng trình duyệt xem còn vào được không, rồi bấm gom lại.';
 
 /** Nhìn câu trả lời xem có bị chặn không. Trả về câu lý do, hoặc null. */
 export function lyDoChan({ ten, status, dau, than, url, url_xin, dan = DAN }) {

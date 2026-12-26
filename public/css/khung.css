@@ -35,12 +35,13 @@ dialog::backdrop { background: rgb(18 45 90 / .38); }
 .ht-chan { padding: 14px 24px; border-top: 1px solid var(--ke); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
 /* Báo ngắn */
-.bao { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 40; background: var(--muc); color: #fff; padding: 12px 12px 12px 20px; border-radius: 14px; box-shadow: var(--bong); display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; max-width: min(620px, calc(100vw - 32px)); }
-.bao > span { flex: 1 1 200px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.bao button { background: rgb(255 255 255 / .16); border: 0; border-radius: 8px; min-height: 34px; padding: 4px 14px; font-weight: 600; }
+.bao { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 40; background: var(--muc); color: #fff; padding: 12px 12px 12px 20px; border-radius: 14px; box-shadow: var(--bong); display: flex; align-items: center; gap: 6px 12px; width: max-content; max-width: min(620px, calc(100vw - 32px)); }
+.bao > span { flex: 1 1 auto; min-width: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.bao button { flex: none; background: rgb(255 255 255 / .16); border: 0; border-radius: 8px; min-height: 34px; padding: 4px 14px; font-weight: 600; }
 .bao button:hover { background: rgb(255 255 255 / .28); }
 .bao button.dong { background: none; padding: 6px; display: grid; place-items: center; }
 .bao :focus-visible { outline-color: #fff; }
+dialog .bao { top: 12px; bottom: auto; } /* đừng che nút ở chân hộp thoại */
 
 /* Thực đơn nhỏ */
 .tha { position: relative; }
@@ -69,4 +70,13 @@ dialog::backdrop { background: rgb(18 45 90 / .38); }
   .ht-dau, .ht-than, .ht-chan { padding-inline: 16px; }
   .tam { padding: 16px; }
   h1 { font-size: 23px; }
+  /* Ngón tay cần chỗ bấm rộng hơn chuột */
+  .nut, .nhap { min-height: 44px; }
+  .nut.bieu { width: 44px; }
+  .chan-doan label { min-height: 44px; padding-block: 10px; }
+  .tick { min-height: 44px; align-items: center; }
+  .tick input { margin-top: 0; }
+  .o-ngay button { width: 44px; }
+  .chu-nut, summary { min-height: 44px; }
+  .tha-ds :is(button, a) { min-height: 46px; }
 }

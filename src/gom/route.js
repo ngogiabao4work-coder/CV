@@ -20,7 +20,7 @@ export function routes(app) {
     return n;
   };
   const khongDangChay = (id) => {
-    if (gom.dang()?.nguon_id === id) throw new Loi('dang_gom', 'Nguồn này đang gom. Bấm Dừng rồi hãy sửa.', 409);
+    if (gom.dang()?.nguon_id === id) throw new Loi('dang_gom', 'Trang này đang gom. Bấm Dừng rồi hãy sửa.', 409);
   };
 
   return [
@@ -34,7 +34,7 @@ export function routes(app) {
     }],
     ['POST', '/api/nguon', ({ body }) => {
       const loai = gom.timLoai(body.loai);
-      if (!loai) throw new Loi('loai_la', 'Không có loại nguồn này.');
+      if (!loai) throw new Loi('loai_la', 'Không có loại trang này.');
       const c = donCauHinh(loai, body.cau_hinh);
       const id = db.prepare('INSERT INTO nguon (loai, ten, cau_hinh, nhip_phut) VALUES (?, ?, ?, ?)').run(loai.loai, kiemTen(body.ten, loai.ten), JSON.stringify(c), kiemNhip(body.nhip_phut ?? 360)).lastInsertRowid;
       return { nguon: mot(id) };
@@ -51,7 +51,7 @@ export function routes(app) {
       if ('cau_hinh' in body) {
         khongDangChay(r.id);
         const loai = gom.timLoai(r.loai);
-        if (!loai) throw new Loi('loai_la', 'Bản app này không còn loại nguồn này. Xoá nguồn rồi thêm lại.');
+        if (!loai) throw new Loi('loai_la', 'Bản app này không còn hỗ trợ trang này. Xoá rồi thêm lại.');
         // đổi cách điền thì kết quả cũ không còn nói lên điều gì
         Object.assign(doi, { cau_hinh: JSON.stringify(donCauHinh(loai, body.cau_hinh)), trang_thai: 'chua_chay', ly_do: null, so_lan_0: 0 });
       }
@@ -69,7 +69,7 @@ export function routes(app) {
     ['POST', '/api/nguon/:id/mo-chrome', async ({ params }) => {
       const r = gom.layNguon(params.id);
       const loai = gom.timLoai(r.loai);
-      if (!loai?.can_chrome) throw new Loi('khong_can', 'Nguồn này không cần Chrome.');
+      if (!loai?.can_chrome) throw new Loi('khong_can', 'Trang này không cần Chrome.');
       if (gom.dangChay()) throw new Loi('dang_gom', 'Đang gom tin. Đợi xong hoặc bấm Dừng rồi hãy mở Chrome.', 409);
       const c = donCauHinh(loai, docCauHinh(r.cau_hinh));
       await gom.chrome.moCho(loai.trang_mo ?? c.link?.split('\n')[0]);

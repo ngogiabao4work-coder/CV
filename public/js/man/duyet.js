@@ -2,18 +2,29 @@ import { h, thay, bt } from '../dom.js';
 import { lay, gui, sua, dat, xoa, kho, hoiChuoi } from '../goi.js';
 import { hien, thu, luc, cach } from '../ngay.js';
 import { catTheoCau } from '../chu.js';
-import { MUC, nhanKet, dau, dayDau, conNgay, thuoc, thuocDau, nut, chuNut, thaXuong, bao, ban, baoLoi, tai, trong, loiKhung, chep, hoi, datSoTab } from '../khung.js';
+import { MUC, nhanTron, nhanKetTron, hanTron, dau, nut, chuNut, thaXuong, bao, ban, baoLoi, tai, trong, loiKhung, chep, hoi, datSoTab } from '../khung.js';
 import { hopHan, hopThu, hopDaGui, mucLich } from '../viec-tin.js';
 
 /** Tin hay viết sẵn "Thời gian: ..."; bên trái đã có nhãn thì khỏi lặp. */
 const boNhan = (v, ten) => (typeof v === 'string' && v.toLowerCase().startsWith(`${ten.toLowerCase()}:`) ? v.slice(ten.length + 1).trim() : v);
 
-const LOC = [['can_xem', 'Cần xem'], ['giu', 'Giữ'], ['se_nop', 'Sẽ nộp'], ['da_nop', 'Đã gửi'], ['bo', 'Bỏ'], ['bi_an', 'Bị ẩn']];
-const TEN_LOC = Object.fromEntries(LOC);
+const LOC = [['can_xem', 'Cần xem'], ['se_nop', 'Sẽ nộp'], ['giu', 'Giữ']];
+const LOC_KHAC = [['da_nop', 'Đã gửi', 'gui'], ['bo', 'Đã bỏ', 'dong'], ['bi_an', 'Bị ẩn', 'chinh']];
+const TEN_LOC = Object.fromEntries([...LOC, ...LOC_KHAC]);
 const TT = { moi: 'Cần xem', giu: 'Giữ', se_nop: 'Sẽ nộp', da_nop: 'Đã gửi', bo: 'Bỏ' };
 const SAP = [['hop', 'Hợp nhất trước'], ['han', 'Sắp hết hạn trước'], ['moi', 'Mới thấy trước']];
 const HEP = matchMedia('(max-width: 900px)');
-const BA_COT = matchMedia('(min-width: 1320px)');
+const BA_COT = matchMedia('(min-width: 1500px)');
+
+/**
+ * Câu kết luận luôn mở bằng lời khuyên ("Cứ nộp, hỏi thêm: ..."). Tách ra để lời khuyên thành dòng to,
+ * phần còn lại là lý do. Gặp câu lạ thì để nguyên cả câu.
+ */
+function tachCau(cau) {
+  const m = /^(Khoan|Nên nộp|Cứ nộp, hỏi thêm|Hỏi thêm trước đã|Xem lại trước khi nộp|Trả lời vài câu trước đã|Cân nhắc rồi nộp)[.:]\s+(\S.*)$/s.exec(cau ?? '');
+  return m ? [m[1] === 'Khoan' ? 'Khoan nộp' : m[1], m[2].charAt(0).toUpperCase() + m[2].slice(1)] : [cau, null];
+}
+const BIEU_KET = { nen_nop: 'dau', hoi_them: 'hoi', khoan: 'chu_y' };
 
 export function mo({ vo, duong, signal }) {
   let q = {};
@@ -25,15 +36,17 @@ export function mo({ vo, duong, signal }) {
   let luotXem = 0;
   let ct = null; // chi tiết đang mở: {tin, ket_luan, trung, don}
   let nhieu = null; // Set id khi đang chọn nhiều
+  let daTai = false; // danh sách đã về lần đầu, để không báo "trống" lúc còn đang tải
 
   /* ---------- Khung ---------- */
   const tim = h('input', { class: 'nhap', type: 'search', placeholder: 'Tìm công ty, vị trí', 'aria-label': 'Tìm tin' });
-  const sap = h('select', { class: 'nhap', 'aria-label': 'Thứ tự' }, SAP.map(([v, t]) => h('option', { value: v }, t)));
+  const sap = h('select', { 'aria-label': 'Xếp danh sách theo' }, SAP.map(([v, t]) => h('option', { value: v }, t)));
   const thanhLoc = h('nav', { class: 'loc', 'aria-label': 'Lọc tin' });
-  const thanhNhieu = h('div', { class: 'thanh-nhieu', hidden: true });
+  const thanhXep = h('div', { class: 'ds-xep' });
+  const thanhNhieu = h('div', { class: 'thanh-nhieu', role: 'group', 'aria-label': 'Việc với các tin đã chọn', hidden: true });
   const oDs = h('div', { class: 'ds-tin' });
   const oCt = h('section', { class: 'ct', 'aria-label': 'Tin đang xem', tabindex: '-1' });
-  thay(vo, h('section', { class: 'cot-ds', 'aria-label': 'Danh sách tin' }, h('h1', { class: 'an-chu' }, 'Duyệt'), h('div', { class: 'ds-dau' }, thanhLoc, h('div', { class: 'ds-tim' }, tim, sap), thanhNhieu), oDs), oCt);
+  thay(vo, h('section', { class: 'cot-ds', 'aria-label': 'Danh sách tin' }, h('h1', { class: 'an-chu' }, 'Duyệt'), h('div', { class: 'ds-dau' }, thanhLoc, h('div', { class: 'o-tim' }, bt('tim'), tim), thanhXep, thanhNhieu), oDs), oCt);
 
   const duongDi = (id, doi = {}) => {
     const o = { ...q, ...doi };
@@ -52,8 +65,17 @@ export function mo({ vo, duong, signal }) {
 
   /* ---------- Danh sách ---------- */
   function veLoc() {
-    thay(thanhLoc, LOC.map(([id, ten]) => h('a', { href: duongDi(null, { loc: id }), 'aria-current': q.loc === id && 'true' }, ten, ' ', h('span', { class: 'so' }, dem[id] ?? ''))));
+    const so = (id) => dem[id] > 0 && h('span', { class: 'so' }, dem[id]);
+    const khac = LOC_KHAC.find(([id]) => id === q.loc);
+    thay(thanhLoc,
+      LOC.map(([id, ten]) => h('a', { href: duongDi(null, { loc: id }), 'aria-current': q.loc === id && 'true' }, ten, so(id))),
+      thaXuong(h('button', { type: 'button', 'aria-current': khac && 'true', 'aria-label': khac ? `${khac[1]}, đổi mục khác` : 'Mục khác: đã gửi, đã bỏ, bị ẩn' }, khac ? khac[1] : 'Khác', bt('mo_rong')),
+        () => LOC_KHAC.map(([id, ten, bieu]) => [bieu, `${ten} (${dem[id] ?? 0})`, duongDi(null, { loc: id })])));
     if (dem.can_xem !== undefined) datSoTab('duyet', dem.can_xem);
+  }
+  function veXep() {
+    thanhXep.hidden = Boolean(nhieu) || ds.length < 2;
+    thay(thanhXep, h('label', {}, sap, bt('mo_rong')), q.loc !== 'da_nop' && chuNut('Chọn nhiều', () => { nhieu = new Set(); veNhieu(); veDs(); thanhNhieu.querySelector('button').focus(); }));
   }
   async function taiDs(noi = false) {
     const luot = ++luotTai;
@@ -66,10 +88,11 @@ export function mo({ vo, duong, signal }) {
       ds = [...(noi ? ds : []), ...r.tin.filter((t) => !co.has(t.id))];
       tong = r.tong;
       dem = r.dem ?? {};
+      daTai = true;
       veLoc();
       veDs();
       if (!noi && !HEP.matches && !chon && ds.length) chonTin(ds[0].id);
-      else if (!ds.length && !chon) veTrongCt();
+      else if (!chon) veTrongCt();
     } catch (e) {
       if (e.name === 'AbortError' || luot !== luotTai) return;
       if (noi) baoLoi(e);
@@ -86,25 +109,43 @@ export function mo({ vo, duong, signal }) {
         doiNhieu(t.id);
       }
     } },
-      h('span', { class: 'd1' }, h('strong', {}, t.tieu_de || 'Tin không có tiêu đề'), conNgay(t.con_ngay)),
-      h('span', { class: 'd2' }, [t.cong_ty || 'Chưa rõ công ty', t.noi_lam].filter(Boolean).join(' · ')),
-      h('span', { class: 'd3' }, t.an ? h('span', {}, t.ly_do_an) : [dayDau(t.dem), h('span', { class: `ket ${t.ket}` }, nhanKet(t.ket, t.cau)), h('span', { class: 'day' }, t.nguon_ten)]));
+      h('strong', {}, t.tieu_de || 'Tin không có tiêu đề'),
+      h('span', { class: 'the-noi' }, [t.cong_ty || 'Chưa rõ công ty', t.noi_lam].filter(Boolean).join(' · ')),
+      t.an ? h('span', { class: 'nho' }, t.ly_do_an) : h('span', { class: 'the-nhan' }, t.trang_thai === 'da_nop' ? nhanTron('Đã gửi', 'tot', 'dau') : [nhanKetTron(t.ket, t.cau), hanTron(t.con_ngay)]));
     return h('li', { class: nhieu?.has(t.id) && 'duoc-chon' }, nhieu && h('input', { type: 'checkbox', checked: nhieu.has(t.id), 'aria-label': `Chọn ${t.tieu_de}`, onchange: () => doiNhieu(t.id) }), nhan);
   };
+  const chuaCoTin = () => daTai && !ds.length && !q.q && !Object.values(dem).some(Boolean);
   function veDs() {
-    if (!ds.length) return thay(oDs, trongDs());
+    veXep();
+    vo.classList.toggle('chua-co-tin', chuaCoTin() && !chon);
+    // Máy tính: lời dẫn nằm ở khung lớn bên phải, cột trái chỉ cần một dòng.
+    if (!ds.length) return thay(oDs, HEP.matches || q.q || chuaCoTin() ? trongDs() : h('p', { class: 'ds-het nhat' }, 'Không có tin nào ở mục này.'));
     thay(oDs,
       h('ul', {}, ds.map(dongTin)),
       h('div', { class: 'ds-cuoi' }, ds.length < tong
-        ? nut(`Xem thêm (còn ${tong - ds.length})`, (e) => ban(e.currentTarget, 'Đang tải…', () => taiDs(true)))
-        : h('span', { class: 'nho' }, `Hết danh sách, ${tong} tin`),
-      !nhieu && ds.length > 1 && chuNut('Chọn nhiều', () => { nhieu = new Set(); veNhieu(); veDs(); })));
+        ? nut(`Xem thêm ${Math.min(30, tong - ds.length)} tin`, (e) => ban(e.currentTarget, 'Đang tải…', () => taiDs(true)))
+        : h('span', { class: 'nho' }, `Hết danh sách, ${tong} tin`)));
   }
   function trongDs() {
-    if (q.q) return trong('Không thấy tin nào', `Không có tin nào khớp “${q.q}” trong mục ${TEN_LOC[q.loc]}.`, nut('Xoá ô tìm', () => { tim.value = ''; doiLoc({ q: '' }); }));
-    const con = Object.values(dem).some(Boolean);
-    if (q.loc === 'can_xem') return con ? trong('Xem hết rồi', 'Không còn tin nào chờ bạn xem.', dem.se_nop > 0 && h('a', { class: 'nut', href: duongDi(null, { loc: 'se_nop' }) }, `Tới ${dem.se_nop} tin Sẽ nộp`)) : trong('Chưa có tin nào', 'Gom tin về hoặc dán một tin bạn thấy ở đâu đó.', h('a', { class: 'nut chinh', href: '#/gom' }, 'Sang Gom'));
-    return trong('Mục này đang trống', { giu: 'Bấm Giữ ở một tin để để dành xem sau.', se_nop: 'Bấm Sẽ nộp ở một tin, tin sẽ nằm ở đây theo hạn.', da_nop: 'Tin nào bạn ghi Đã gửi sẽ nằm ở đây.', bo: 'Chưa bỏ tin nào.', bi_an: 'Bộ lọc chưa ẩn tin nào.' }[q.loc]);
+    if (q.q) return trong('Không thấy tin nào', `Không có tin nào khớp “${q.q}” trong mục ${TEN_LOC[q.loc] ?? 'này'}.`, nut('Xoá ô tìm', () => { tim.value = ''; doiLoc({ q: '' }); }));
+    if (chuaCoTin()) {
+      return trong('Chưa có tin nào để duyệt', 'Ở đây app so từng tin tuyển với CV của bạn, rồi nói tin nào đáng nộp và vì sao. Trước hết cần có vài tin đã.',
+        h('a', { class: 'nut chinh', href: '#/gom' }, 'Sang Gom lấy tin'), h('a', { class: 'nut', href: '#/cv' }, 'Khai CV của bạn'));
+    }
+    const veCanXem = q.loc !== 'can_xem' && dem.can_xem > 0 && h('a', { class: 'nut chinh', href: duongDi(null, { loc: 'can_xem' }) }, `Xem ${dem.can_xem} tin đang chờ`);
+    if (q.loc === 'can_xem') {
+      return dem.se_nop > 0
+        ? trong('Bạn đã xem hết tin', `Còn ${dem.se_nop} tin bạn định nộp mà chưa gửi.`, h('a', { class: 'nut chinh', href: duongDi(null, { loc: 'se_nop' }) }, 'Tới các tin sẽ nộp'), h('a', { class: 'nut', href: '#/gom' }, 'Gom thêm tin'))
+        : trong('Bạn đã xem hết tin', 'Gom thêm tin mới thì tin sẽ hiện ở đây.', h('a', { class: 'nut chinh', href: '#/gom' }, 'Gom thêm tin'));
+    }
+    const [ten, chu] = {
+      giu: ['Chưa giữ tin nào', 'Gặp tin còn phân vân, bấm Giữ để cất vào đây xem sau.'],
+      se_nop: ['Chưa có tin nào chờ nộp', 'Gặp tin muốn nộp, bấm Sẽ nộp. Tin sẽ nằm ở đây cho tới khi bạn gửi hồ sơ.'],
+      da_nop: ['Chưa gửi hồ sơ nào', 'Gửi hồ sơ xong, bấm Đã gửi rồi ở tin đó. App sẽ nhắc bạn ngày nên hỏi lại.'],
+      bo: ['Chưa bỏ tin nào', 'Tin bạn bấm Bỏ sẽ nằm ở đây, đổi ý thì lấy lại được.'],
+      bi_an: ['Không có tin nào bị ẩn', 'Tin nào không qua được bộ lọc bạn đặt ở phần Gom sẽ nằm ở đây.'],
+    }[q.loc] ?? ['Mục này đang trống', ''];
+    return trong(ten, chu, veCanXem);
   }
   const danhDau = () => {
     for (const a of oDs.querySelectorAll('a[data-id]')) {
@@ -123,6 +164,7 @@ export function mo({ vo, duong, signal }) {
   }
   function veNhieu() {
     thanhNhieu.hidden = !nhieu;
+    veXep();
     if (!nhieu) return;
     const lam = (tt) => async () => {
       const ids = [...nhieu];
@@ -147,13 +189,13 @@ export function mo({ vo, duong, signal }) {
       nhieu = new Set(nhieu.size === ds.length ? [] : ds.map((t) => t.id));
       veNhieu();
       veDs();
-    }), h('span', { class: 'day' }), nut('Giữ', lam('giu')), nut('Bỏ', lam('bo')), nut('', () => { nhieu = null; veNhieu(); veDs(); }, { kieu: 'bieu', bieu: 'dong', 'aria-label': 'Thôi chọn nhiều' }));
+    }), h('span', { class: 'day' }), nut('Giữ', lam('giu')), nut('Bỏ', lam('bo')), nut('', () => { nhieu = null; veNhieu(); veDs(); }, { kieu: 'bieu nhe', bieu: 'dong', 'aria-label': 'Thôi chọn nhiều' }));
   }
 
   /* ---------- Chi tiết ---------- */
   function veTrongCt() {
     ct = null;
-    thay(oCt, !HEP.matches && ds.length > 0 && h('p', { class: 'dang-tai' }, 'Chọn một tin ở bên trái.'));
+    thay(oCt, !HEP.matches && daTai && !chuaCoTin() && (ds.length ? h('p', { class: 'dang-tai' }, 'Chọn một tin ở bên trái.') : !q.q && h('div', { class: 'tam ct-trong' }, trongDs())));
   }
   /** Chọn tin mà không làm dày lịch sử lùi của trình duyệt. */
   function chonTin(id, { cuon = false } = {}) {
@@ -164,6 +206,7 @@ export function mo({ vo, duong, signal }) {
   async function xem(id, { giuCho = false } = {}) {
     const luot = ++luotXem;
     chon = id;
+    if (id) vo.classList.remove('chua-co-tin');
     vo.classList.toggle('dang-doc', Boolean(id));
     document.body.classList.toggle('dang-doc-tin', Boolean(id));
     danhDau();
@@ -216,7 +259,7 @@ export function mo({ vo, duong, signal }) {
       if (li && !li.contains(document.activeElement)) li.replaceWith(dongTin(t));
     }
   }
-  const nutLui = () => h('a', { class: 'lui nut', href: duongDi(null) }, bt('lui'), 'Danh sách');
+  const nutLui = () => h('a', { class: 'lui', href: duongDi(null) }, bt('lui'), 'Danh sách');
 
   const lamLai = () => ct && xem(ct.tin.id, { giuCho: true });
 
@@ -270,19 +313,25 @@ export function mo({ vo, duong, signal }) {
     if (ds.length < 12 && ds.length < tong) taiDs(true);
   }
 
+  /** Phần gấp lại được. Vẽ lại tin đang đọc thì phần nào đang mở vẫn mở. */
+  let moGap = new Set();
+  const gap = (ma, ten, { mo: moSan = false, lop = '' } = {}, ...con) => h('details', { class: `tam gap ${lop}`, 'data-gap': ma, open: moSan || moGap.has(ma) }, h('summary', {}, ten, bt('mo_rong')), con);
+
   function veCt(giuCho) {
     const { tin, ket_luan: k, trung = [], don } = ct;
     const p = tin.phieu ?? {};
     const cuonCu = oCt.querySelector('.ct-chinh')?.scrollTop ?? 0;
     const moCu = giuCho ? new Set([...oCt.querySelectorAll('.yc[aria-expanded="true"]')].map((b) => b.dataset.yc)) : new Set();
+    moGap = giuCho ? new Set([...oCt.querySelectorAll('details[data-gap][open]')].map((d) => d.dataset.gap)) : new Set();
     const cauGoc = [...Object.values(p.goc ?? {}).filter(Boolean).map((cau) => ({ id: 'phieu', cau })), ...(p.yeu_cau ?? []).filter((y) => y.goc).map((y) => ({ id: y.id, cau: y.goc }))];
     const tinGoc = h('div', { class: 'tin-goc' }, catTheoCau(tin.chu_goc ?? '', cauGoc).map((d) => (d.ids.length ? h('mark', { 'data-ids': d.ids.join(' ') }, d.chu) : d.chu)));
+    const ghiVang = h('p', { class: 'nho' }, 'Chỗ tô vàng là chỗ app dựa vào để so.');
     const goc = BA_COT.matches
-      ? h('aside', { class: 'ct-goc', 'aria-label': 'Tin gốc', tabindex: '0' }, h('div', { class: 'goc-dau' }, h('h2', {}, 'Tin gốc'), h('span', { class: 'nho' }, 'Chỗ tô vàng là chỗ app dựa vào')), tinGoc)
-      : h('details', { class: 'goc-gap' }, h('summary', {}, 'Đọc tin gốc'), tinGoc);
+      ? h('aside', { class: 'tam ct-goc', 'aria-label': 'Tin gốc', tabindex: '0' }, h('h3', {}, 'Tin gốc'), ghiVang, tinGoc)
+      : gap('goc', 'Đọc nguyên văn tin gốc', { lop: 'goc-gap' }, ghiVang, tinGoc);
 
-    /** Chỉ ra câu gốc trong tin khi cột tin gốc đang hiện. */
-    const chiCau = (cau) => {
+    /** Sáng câu gốc lên trong tin. Tin gốc đang gấp thì mở ra rồi cuộn tới, trừ khi chỉ cần sáng sẵn (cuon = false). */
+    const chiCau = (cau, cuon = true) => {
       const v = catTheoCau(tin.chu_goc ?? '', [{ id: 'x', cau }]).find((d) => d.ids.length)?.chu;
       let thay1 = null;
       for (const m of tinGoc.querySelectorAll('mark')) {
@@ -290,61 +339,75 @@ export function mo({ vo, duong, signal }) {
         m.classList.toggle('dang-chi', dung);
         thay1 ??= dung ? m : null;
       }
-      if (BA_COT.matches) thay1?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      if (!BA_COT.matches) {
+        if (!cuon) return;
+        goc.open = true;
+      }
+      (thay1 ?? goc).scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     };
+    const xac = Boolean(tin.han_xac_nhan) || Boolean(don);
+    const nhacHan = xac ? [] : (p.canh_bao ?? []).filter((c) => /\bhạn\b/iu.test(c));
+    const nhacKhac = (p.canh_bao ?? []).filter((c) => !nhacHan.includes(c));
 
-    thay(oCt, h('div', { class: 'ct-chinh', tabindex: '-1' },
-      h('div', { class: 'ct-dau' }, nutLui(), thanhNut()),
-      h('div', { class: 'ct-than' },
-        tin.an ? h('div', { class: 'dai-bao' }, h('p', {}, h('strong', {}, 'Bộ lọc đã ẩn tin này. '), tin.ly_do_an), nut('Cứu lại', (e) => ban(e.currentTarget, null, async () => {
-          await sua(`/api/tin/${tin.id}`, { an: false });
-          bao('Đã đưa lại vào Cần xem.');
-          chon = null;
-          await taiDs();
-          if (!HEP.matches && ds.length) chonTin(ds[0].id);
-        }))) : null,
-        h('header', {},
-          h('h2', { class: 'ct-ten' }, tin.tieu_de || 'Tin không có tiêu đề'),
-          h('p', {}, h('strong', {}, tin.cong_ty || 'Chưa rõ công ty'), tin.noi_lam && `, ${tin.noi_lam}`),
-          h('p', { class: 'nho' }, [tin.nguon_ten, tin.dang_ngay && `đăng ${hien(tin.dang_ngay)}`, tin.thay_luc && `gom ${luc(tin.thay_luc, kho.hom_nay)}`].filter(Boolean).join(' · '),
-            trung.length > 0 && [' · cũng có ở ', trung.map((t, i) => [i > 0 && ', ', h('a', { href: t.link }, t.nguon_ten)])])),
-        k && veKetLuan(k),
-        k?.dem?.chua_hoi > 0 && oHoi(tin),
-        veHan(tin, p, chiCau),
-        don && h('p', { class: 'dai-bao' }, h('span', {}, `Đã gửi ${hien(don.gui_ngay)}${don.ban_cv ? `, ${don.ban_cv}` : ''}. `), h('a', { href: `#/dang?xem=gui&don=${don.id}` }, 'Xem ở Đăng')),
-        k && veDieuKien(k, chiCau),
-        k && veYeuCau(k, moCu, chiCau),
-        k?.cau_hoi?.length > 0 && h('section', {}, h('h3', {}, 'Nên hỏi họ'), h('ul', { class: 'cau-hoi' }, k.cau_hoi.map((c) => h('li', {}, h('span', {}, c), chuNut('Chép', () => chep(c)))))),
-        vePhu(p),
-        p.canh_bao?.length > 0 && h('section', {}, h('h3', {}, 'App chưa chắc'), h('ul', { class: 'nho gach-dau' }, p.canh_bao.map((c) => h('li', {}, c)))),
-        ghiChu(tin),
-        !BA_COT.matches && goc)),
+    thay(oCt, h('div', { class: 'ct-chinh', tabindex: '-1' }, h('div', { class: 'ct-than' },
+      h('header', { class: 'ct-dau' },
+        nutLui(),
+        h('h2', { class: 'ct-ten' }, tin.tieu_de || 'Tin không có tiêu đề'),
+        h('p', { class: 'ct-noi' }, h('strong', {}, tin.cong_ty || 'Chưa rõ công ty'), tin.noi_lam && ` · ${tin.noi_lam}`),
+        h('div', { class: 'ct-nguon nho' },
+          h('span', {}, [tin.nguon_ten, tin.dang_ngay && `đăng ${hien(tin.dang_ngay)}`, tin.thay_luc && `app thấy ${luc(tin.thay_luc, kho.hom_nay)}`].filter(Boolean).join(' · ')),
+          tin.link && h('a', { class: 'mo-tin', href: tin.link }, bt('mo'), 'Mở trang đăng tin'),
+          trung.some((t) => t.link) && h('span', {}, 'Cũng có ở ', trung.filter((t) => t.link).map((t, i) => [i > 0 && ', ', h('a', { href: t.link }, t.nguon_ten)])))),
+      tin.an ? h('div', { class: 'dai-bao' }, h('p', {}, h('strong', {}, 'Tin này đang bị ẩn. '), tin.ly_do_an), nut('Đưa lại vào Cần xem', (e) => ban(e.currentTarget, null, async () => {
+        await sua(`/api/tin/${tin.id}`, { an: false });
+        bao('Đã đưa lại vào Cần xem.');
+        chon = null;
+        await taiDs();
+        if (!HEP.matches && ds.length) chonTin(ds[0].id);
+      }))) : null,
+      h('section', { class: `tam ket-luan ${don ? 'da-gui' : k?.ket ?? ''}`, 'aria-label': 'Kết luận' },
+        don ? veDaGui(don, k) : k && veKetLuan(k),
+        !don && veHan(tin, p, nhacHan, chiCau),
+        thanhNut()),
+      k?.dem?.chua_hoi > 0 && oHoi(tin),
+      k && veYeuCau(k, moCu, chiCau),
+      k && veDieuKien(k, chiCau),
+      k?.cau_hoi?.length > 0 && h('section', { class: 'tam' }, h('h3', {}, 'Nên hỏi lại công ty'), h('ul', { class: 'cau-hoi' }, k.cau_hoi.map((c) => h('li', {}, h('span', {}, c), chuNut([bt('chep'), 'Chép'], () => chep(c), { 'aria-label': `Chép câu: ${c}` }))))),
+      vePhu(p),
+      nhacKhac.length > 0 && h('section', { class: 'tam' }, h('h3', {}, 'Chỗ app chưa chắc'), h('ul', { class: 'gach-dau' }, nhacKhac.map((c) => h('li', {}, c)))),
+      ghiChu(tin),
+      !BA_COT.matches && goc)),
     BA_COT.matches && goc);
     oCt.querySelector('.ct-chinh').scrollTop = giuCho ? cuonCu : 0;
     if (HEP.matches && !giuCho) scrollTo(0, 0);
   }
 
   function thanhNut() {
-    const { tin, don } = ct;
+    const { tin, don, ket_luan: k } = ct;
     const tt = tin.trang_thai;
-    const phim = (c) => h('kbd', {}, c);
-    const mo1 = (ten, moi, ky, kieu) => h('button', { type: 'button', class: `nut ${kieu}`, 'aria-pressed': String(tt === moi), onclick: () => datTrangThai(tt === moi ? 'moi' : moi), title: tt === moi ? 'Bấm lần nữa để đưa về Cần xem' : null }, tt === moi && bt('dau'), ten, phim(ky));
+    // App khuyên khoan thì nút nổi là Bỏ, còn lại là Sẽ nộp. Chỗ đứng của ba nút không đổi để khỏi bấm nhầm.
+    const nenBam = k?.ket === 'khoan' ? 'bo' : 'se_nop';
+    const mo1 = (ten, moi) => {
+      const dang = tt === moi;
+      return h('button', { type: 'button', class: `nut ${dang ? 'dang-bat' : moi === nenBam ? 'chinh' : ''}`, 'aria-pressed': String(dang), onclick: () => datTrangThai(dang ? 'moi' : moi), title: dang ? 'Bấm lần nữa để đưa về Cần xem' : null }, dang && bt('dau'), ten);
+    };
     const xongGui = () => { chon = null; taiDs(); };
     return h('div', { class: 'thanh-nut' },
-      don ? null : tt === 'se_nop'
-        ? [nut(['Soạn thư', phim('T')], () => hopThu(tin, xongGui), { kieu: 'chinh', bieu: 'thu' }), nut('Đã gửi', () => hopDaGui(tin, xongGui), { bieu: 'gui' }), mo1('Sẽ nộp', 'se_nop', 'S', 'dang-bat')]
-        : [mo1('Sẽ nộp', 'se_nop', 'S', 'chinh'), mo1('Giữ', 'giu', 'G', tt === 'giu' ? 'dang-bat' : ''), mo1('Bỏ', 'bo', 'B', tt === 'bo' ? 'dang-bat' : '')],
-      h('span', { class: 'day' }),
-      tin.link && h('a', { class: 'nut mo-tin', href: tin.link, 'aria-label': 'Mở tin ở trang gốc' }, bt('mo'), h('span', { class: 'chu-rong' }, 'Mở tin')),
+      don ? h('a', { class: 'nut chinh', href: `#/dang?xem=gui&don=${don.id}` }, 'Theo dõi ở phần Đăng')
+        : tt === 'se_nop'
+          ? [nut('Soạn thư', () => hopThu(tin, xongGui), { kieu: 'chinh', bieu: 'thu' }), nut('Đã gửi rồi', () => hopDaGui(tin, xongGui), { bieu: 'dau' })]
+          : [mo1('Sẽ nộp', 'se_nop'), mo1('Giữ', 'giu'), mo1('Bỏ', 'bo')],
       thaXuong(h('button', { type: 'button', class: 'nut bieu', 'aria-label': 'Việc khác với tin này' }, bt('ba_cham')), () => [
         !don && tt !== 'se_nop' && ['thu', 'Soạn thư', () => hopThu(tin, xongGui)],
         !don && tt !== 'se_nop' && ['gui', 'Ghi là đã gửi', () => hopDaGui(tin, xongGui)],
         tt === 'se_nop' && ['chep', 'Chuyển sang Giữ', () => datTrangThai('giu')],
+        tt === 'se_nop' && ['lui', 'Đưa về Cần xem', () => datTrangThai('moi')],
         tt === 'se_nop' && ['dong', 'Bỏ tin này', () => datTrangThai('bo')],
+        don && ['lich', 'Sửa hạn nộp', () => hopHan(tin, lamLai)],
         ...(tin.han_nop ? mucLich('han', tin.id, tin, lamLai) : []),
         ['lam_moi', 'Đọc lại bằng AI', docLai],
-        kho.cai_dat.ai_doc_cv && ['lam_moi', 'So kỹ với CV bằng AI', soKy],
-        ['dong', 'Xoá hẳn tin', xoaTin],
+        kho.cai_dat.ai_doc_cv && ['sao', 'So kỹ với CV bằng AI', soKy],
+        ['thung', 'Xoá hẳn tin', xoaTin],
       ]));
   }
   async function docLai() {
@@ -395,7 +458,7 @@ export function mo({ vo, duong, signal }) {
 
   /** Hỏi một kỹ năng chưa biết, thứ đáng hỏi nhất. Trả lời một lần, tin nào cũng dùng lại. */
   function oHoi(tin) {
-    const el = h('div', { class: 'hoi-kn', role: 'group', 'aria-label': 'Câu hỏi về kỹ năng của bạn' });
+    const el = h('div', { class: 'tam hoi-kn', role: 'group', 'aria-label': 'Câu hỏi về kỹ năng của bạn' });
     // Vừa trả lời một câu: giữ chỗ cho câu kế để trang khỏi giật, và đưa con trỏ bàn phím sang câu đó.
     const cu = oCt.querySelector('.hoi-kn');
     const tiep = Boolean(cu?.dataset.vuaTra);
@@ -403,7 +466,9 @@ export function mo({ vo, duong, signal }) {
     lay(`/api/duyet/${tin.id}/hoi`, signal).then(({ cau_hoi: c }) => {
       el.style.minHeight = '';
       if (!c || ct?.tin.id !== tin.id) return;
-      thay(el, h('p', {}, c.cau), h('div', { class: 'cum' }, [['co', 'Có dùng thật'], ['moi_hoc', 'Mới học'], ['chua_tung', 'Chưa từng']].map(([m, chu]) => nut(chu, (e) => { el.dataset.vuaTra = '1'; ban(e.currentTarget, null, () => datMuc(c.id, m)); }, { kieu: 'nhe' }))));
+      thay(el,
+        h('div', {}, h('p', { class: 'hoi-cau' }, c.cau), h('p', { class: 'nho' }, 'Trả lời một lần, app dùng cho mọi tin.')),
+        h('div', { class: 'ba-nut' }, TRA_LOI.map(([m, chu]) => nut(chu, (e) => { el.dataset.vuaTra = '1'; ban(e.currentTarget, null, () => datMuc(c.id, m)); }))));
       if (tiep) el.querySelector('button').focus({ preventScroll: true });
     }).catch(() => { el.style.minHeight = ''; }); // câu hỏi thêm thôi, không có cũng dùng được
     return el;
@@ -416,72 +481,97 @@ export function mo({ vo, duong, signal }) {
     soLaiDs();
   }
 
-  const BANG = { luat: 'So bằng luật trên máy', claude: 'So bằng Claude', gemini: 'So bằng Gemini' };
-  const veKetLuan = (k) => h('section', { class: `ket-luan ${k.ket}`, 'aria-label': 'Kết luận' },
-    dayDau(k.dem),
-    h('p', { class: 'cau' }, k.cau),
-    k.ly_do?.length > 0 && h('ul', { class: 'ly-do' }, k.ly_do.map((l) => h('li', {}, l))),
-    h('p', { class: 'nho' }, BANG[k.bang] ?? ''));
+  const veKetLuan = (k) => {
+    const [khuyen, vi] = tachCau(k.cau);
+    return h('div', { class: 'kl-loi' },
+      h('span', { class: 'kl-dau', 'aria-hidden': 'true' }, bt(BIEU_KET[k.ket] ?? 'hoi')),
+      h('div', {}, h('p', { class: 'kl-khuyen' }, khuyen), vi && h('p', { class: 'kl-vi' }, vi), k.ly_do?.length > 0 && h('ul', { class: 'gach-dau' }, k.ly_do.map((l) => h('li', {}, l)))));
+  };
+  const veDaGui = (don, k) => h('div', { class: 'kl-loi' },
+    h('span', { class: 'kl-dau', 'aria-hidden': 'true' }, bt('gui')),
+    h('div', {}, h('p', { class: 'kl-khuyen' }, 'Bạn đã gửi hồ sơ'), h('p', { class: 'kl-vi' }, `Gửi ngày ${hien(don.gui_ngay)}${don.ban_cv ? `, bản CV: ${don.ban_cv}` : ''}.`), k && h('p', { class: 'nho' }, `App nhận xét tin này: ${k.cau}`)));
 
-  function veHan(tin, p, chiCau) {
-    const ngayLa = !tin.han_nop && p.han_nop?.kieu === 'khong_ghi' && p.han_nop.chu; // có một ngày mà app chưa chắc là hạn
-    const goc = p.goc?.han_nop || ngayLa;
+  /** Hạn bằng lời. Hạn do app tự đọc thì nói rõ đọc từ câu nào và để người dùng chốt. */
+  function veHan(tin, p, nhac, chiCau) {
+    const kieu = p.han_nop?.kieu;
+    const toiKhiDu = !tin.han_nop && kieu === 'toi_khi_du';
+    const cau = p.goc?.han_nop || (!tin.han_nop && kieu === 'khong_ghi' && p.han_nop.chu) || null;
+    const xac = Boolean(tin.han_xac_nhan);
     const con = tin.han_nop ? cach(kho.hom_nay, tin.han_nop) : null;
-    const KIEU = { toi_khi_du: 'Nhận tới khi đủ người', khong_ghi: 'Tin không ghi hạn' };
-    const xacNhan = Boolean(tin.han_xac_nhan);
-    return h('section', { class: 'han' },
-      h('div', { class: 'han-chu' }, h('h3', {}, 'Hạn nộp'),
-        h('p', { class: 'han-ngay' }, tin.han_nop ? [h('b', { class: 'so' }, hien(tin.han_nop)), `${thu(tin.han_nop)}, ${con > 0 ? 'còn' : ''} `, conNgay(con)] : [h('b', {}, xacNhan ? 'Không có hạn' : 'Chưa rõ'), !xacNhan && (ngayLa ? 'Tin có nhắc một ngày, bạn xem lại' : KIEU[p.han_nop?.kieu] ?? 'Tin không ghi hạn')])),
-      h('div', {}, thuocDau(), thuoc(con)),
-      h('div', { class: 'han-xac' },
-        goc && !xacNhan && h('p', {}, h('button', { type: 'button', class: 'cau-goc', onclick: () => chiCau(goc) }, h('mark', {}, goc))),
-        h('div', { class: 'cum' },
-          tin.han_nop && !xacNhan && nut('Đúng hạn này', (e) => ban(e.currentTarget, null, async () => { await sua(`/api/tin/${tin.id}`, { han_xac_nhan: true }); await lamLai(); }), { bieu: 'dau' }),
-          chuNut(tin.han_nop ? 'Sửa hạn' : xacNhan ? 'Ghi hạn' : 'Ghi hạn nếu bạn biết', () => hopHan(tin, lamLai)),
-          xacNhan && tin.han_nop && h('span', { class: 'nho' }, 'Bạn đã xác nhận'))));
+    const chu = tin.han_nop ? `${thu(tin.han_nop)}, ${hien(tin.han_nop)}` : xac ? 'Không có hạn' : toiKhiDu ? 'Nhận tới khi đủ người' : cau ? 'Chưa rõ' : 'Tin không ghi hạn';
+    const trich = cau && h('button', { type: 'button', class: 'trich', title: 'Xem câu này trong tin gốc', onclick: () => chiCau(cau) }, h('mark', {}, cau.length > 160 ? `${cau.slice(0, 150)}…` : cau));
+    const loi = xac ? null
+      : tin.han_nop ? [cau ? ['App tự đọc hạn này từ câu ', trich, ' '] : 'App tự đọc hạn này trong tin. ', kieu === 'suy_nam' && `Tin không ghi năm, app đoán là ${tin.han_nop.slice(0, 4)}. `, 'Bạn xem có đúng không nhé.']
+        : cau && !toiKhiDu ? ['Tin có câu ', trich, ' nhưng app chưa chắc đó là hạn nộp.'] : null;
+    return h('div', { class: 'kl-han' },
+      h('p', { class: 'han-chu' }, bt('lich'), h('span', {}, h('span', { class: 'nhat' }, 'Hạn nộp: '), h('strong', {}, chu)), con !== null && hanTron(con)),
+      loi && h('p', { class: 'han-loi' }, loi),
+      nhac.map((c) => h('p', { class: 'han-loi' }, c)),
+      h('div', { class: 'cum' },
+        tin.han_nop && !xac && nut('Đúng hạn này', (e) => ban(e.currentTarget, null, async () => { await sua(`/api/tin/${tin.id}`, { han_xac_nhan: true }); await lamLai(); }), { bieu: 'dau' }),
+        xac && tin.han_nop && h('span', { class: 'nho' }, 'Bạn đã xác nhận hạn này.'),
+        chuNut(tin.han_nop ? 'Sửa hạn' : xac || (cau && !toiKhiDu) ? 'Ghi hạn' : 'Ghi hạn nếu bạn biết', () => hopHan(tin, lamLai))));
   }
 
-  const KQ = { dat: 'Được', vuong: 'Vướng', chua_ro: 'Chưa rõ' };
+  const KQ = { dat: ['Hợp', 'dau'], vuong: ['Vướng', 'chu_y'], chua_ro: ['Chưa rõ', 'hoi'] };
   function veDieuKien(k, chiCau) {
-    if (!k.dieu_kien?.length) return null;
-    return h('section', {}, h('h3', {}, 'Điều kiện đi làm'), h('ul', { class: 'dieu-kien' }, k.dieu_kien.map((d) => h('li', { class: d.ket },
-      h('span', { class: `dk-dau ${d.ket === 'chua_ro' ? 'gach' : ''}`, 'aria-hidden': 'true' }, d.ket === 'dat' ? bt('dau') : d.ket === 'vuong' ? bt('chu_y') : null),
-      h('span', { class: 'dk-ten' }, d.ten, h('span', { class: 'an-chu' }, `: ${KQ[d.ket] ?? ''}`)),
-      h('span', {}, d.chu, d.goc && [' ', chuNut('câu gốc', () => chiGoc(d.goc, chiCau))])))));
-  }
-  /** Không có cột tin gốc thì mở phần tin gốc bên dưới rồi cuộn tới. */
-  function chiGoc(cau, chiCau) {
-    const gap = oCt.querySelector('.goc-gap');
-    if (gap) gap.open = true;
-    chiCau(cau);
-    if (gap) (gap.querySelector('mark.dang-chi') ?? gap).scrollIntoView({ block: 'center' });
+    const THU_TU = ['vuong', 'chua_ro', 'dat'];
+    // Hạn còn thì thẻ kết luận đã nói, ở đây khỏi lặp.
+    const ds1 = (k.dieu_kien ?? []).filter((d) => !(d.ten === 'Hạn nộp' && d.ket === 'dat')).sort((a, b) => THU_TU.indexOf(a.ket) - THU_TU.indexOf(b.ket));
+    if (!ds1.length) return null;
+    return h('section', { class: 'tam' },
+      h('h3', {}, 'Điều kiện đi làm'),
+      h('ul', { class: 'dieu-kien' }, ds1.map((d) => h('li', { class: d.ket },
+        h('span', { class: 'dk-dau', 'aria-hidden': 'true' }, bt(KQ[d.ket]?.[1] ?? 'hoi')),
+        h('div', {}, h('p', { class: 'nho' }, d.ten, h('span', { class: 'an-chu' }, `: ${KQ[d.ket]?.[0] ?? ''}`)), h('p', {}, d.chu)),
+        d.goc && chuNut('Câu gốc', () => chiCau(d.goc), { 'aria-label': `Xem câu gốc về ${d.ten.toLowerCase()}` })))),
+      ds1.some((d) => /[Bb]ạn chưa khai/.test(d.chu)) && h('a', { class: 'chu-nut', href: '#/cv' }, 'Khai điều kiện ở phần CV'));
   }
 
+  const TRA_LOI = [['co', 'Có dùng thật'], ['moi_hoc', 'Mới học'], ['chua_tung', 'Chưa từng']];
+  const BANG = { luat: 'App tự so trên máy của bạn, không dùng AI.', claude: 'Claude đã giúp so tin này với CV của bạn.', gemini: 'Gemini đã giúp so tin này với CV của bạn.' };
   function veYeuCau(k, moCu, chiCau) {
-    if (!k.yeu_cau?.length) return h('section', {}, h('h3', {}, 'Yêu cầu'), h('p', { class: 'nhat' }, 'App không tách được yêu cầu nào từ tin này. Đọc tin gốc, hoặc thử Đọc lại bằng AI ở nút ba chấm.'));
-    const nhom = (ten, ds1) => ds1.length > 0 && h('div', {}, h('div', { class: 'yc-dau' }, h('h3', {}, ten)), h('ul', { class: 'yeu-cau' }, ds1.map((y) => dongYc(y))));
+    if (!k.yeu_cau?.length) return h('section', { class: 'tam' }, h('h3', {}, 'So với yêu cầu của tin'), h('p', { class: 'nhat' }, 'App không tách được yêu cầu nào từ tin này. Bạn đọc tin gốc ở cuối trang, hoặc bấm nút ba chấm rồi chọn Đọc lại bằng AI.'));
+    const biet = (y) => y.muc === 'co' || y.muc === 'moi_hoc';
+    const cungNhom = (y) => (y.mot_trong ? k.yeu_cau.filter((x) => x !== y && x.mot_trong === y.mot_trong && x.loai === y.loai) : []);
+    // Tin ghi "Excel hoặc SPSS" mà bạn có Excel thì SPSS không phải thứ còn thiếu.
+    const duRoi = (y) => !biet(y) && cungNhom(y).find(biet);
+    const loai = (y) => (biet(y) || duRoi(y) ? 'co' : y.muc === 'chua_tung' ? 'thieu' : y.muc === 'chua_hoi' ? 'hoi' : 'xet');
+    const xep = [...k.yeu_cau].sort((a, b) => Number(a.loai !== 'bat_buoc') - Number(b.loai !== 'bat_buoc'));
+    const lay1 = (l) => xep.filter((y) => loai(y) === l);
+    const nhom = (ten, mau, ds1) => ds1.length > 0 && h('div', {}, h('h4', {}, nhanTron(`${ten}: ${ds1.length}`, mau)), h('ul', { class: 'yeu-cau' }, ds1.map(dongYc)));
     function dongYc(y) {
       const id = `yc-${y.id}`;
+      const du = duRoi(y);
+      const khac = !du && !biet(y) && cungNhom(y);
+      const phu = [y.loai !== 'bat_buoc' && 'Có thì tốt, không bắt buộc', du && `Không cần thêm, bạn đã có ${du.chu}`, khac?.length > 0 && `Hoặc ${khac.map((x) => x.chu).join(', ')}, một thứ là đủ`].filter(Boolean).join('. ');
       const than = h('div', { class: 'yc-than', id, hidden: !moCu.has(y.id) },
-        y.goc && h('p', {}, h('mark', {}, y.goc)),
+        y.goc && h('p', {}, 'Tin ghi: ', h('mark', {}, y.goc)),
         y.vi_sao && h('p', {}, y.vi_sao),
         y.viec?.length > 0 && h('ul', { class: 'gach-dau' }, y.viec.map((v) => h('li', {}, h('a', { href: `#/cv?viec=${v.id}` }, v.ten)))),
-        y.ky_nang && y.muc !== 'co' && h('div', { class: 'cum' }, h('span', {}, y.muc === 'chua_hoi' ? 'Bạn từng dùng chưa?' : 'Sửa lại:'),
-          [['co', 'Có dùng thật'], ['moi_hoc', 'Mới học'], ['chua_tung', 'Chưa từng']].filter(([m]) => m !== y.muc).map(([m, chu]) => nut(chu, (e) => ban(e.currentTarget, null, () => datMuc(y.ky_nang, m))))));
+        y.ky_nang && y.muc !== 'co' && h('div', { class: 'cum' }, h('span', { class: 'nhan' }, y.muc === 'chua_hoi' ? 'Bạn từng dùng chưa?' : 'Sửa lại:'),
+          TRA_LOI.filter(([m]) => m !== y.muc).map(([m, chu]) => nut(chu, (e) => ban(e.currentTarget, null, () => datMuc(y.ky_nang, m))))));
       const b = h('button', { type: 'button', class: 'yc', 'data-yc': y.id, 'aria-expanded': String(moCu.has(y.id)), 'aria-controls': id, onclick: () => {
         const mo2 = than.hidden;
         than.hidden = !mo2;
         b.setAttribute('aria-expanded', String(mo2));
-        if (mo2 && y.goc) chiCau(y.goc);
-      } }, dau(y.muc), h('span', { class: 'yc-chu' }, y.chu), h('span', { class: `yc-muc ${y.muc}` }, MUC[y.muc] ?? ''), bt('mo_rong'));
+        if (mo2 && y.goc) chiCau(y.goc, false);
+      } }, dau(y.muc), h('span', { class: 'yc-chu' }, y.chu, phu && h('span', { class: 'nho' }, phu)), h('span', { class: `yc-muc ${y.muc}` }, biet(y) ? MUC[y.muc] : y.muc === 'chua_hoi' && !du ? 'Trả lời' : ''), bt('mo_rong'));
       return h('li', {}, b, than);
     }
-    return h('section', { class: 'cac-yc' }, nhom('Bắt buộc', k.yeu_cau.filter((y) => y.loai === 'bat_buoc')), nhom('Có thì tốt', k.yeu_cau.filter((y) => y.loai !== 'bat_buoc')));
+    const xet = lay1('xet');
+    const chinh = [nhom('Bạn đã có', 'tot', lay1('co')), nhom('Còn thiếu', 'chu-y', lay1('thieu')), nhom('Chưa rõ', 'im', lay1('hoi'))].filter(Boolean);
+    return h('section', { class: 'tam cac-yc' },
+      h('div', { class: 'yc-ten' }, h('h3', {}, 'So với yêu cầu của tin'), h('p', { class: 'nho' }, 'Bấm vào từng dòng để xem tin ghi gì và vì sao app nói vậy.')),
+      chinh,
+      xet.length > 0 && h('details', { class: 'gap', 'data-gap': 'xet', open: !chinh.length || moGap.has('xet') }, h('summary', {}, `${xet.length} điều app không chấm được, bạn tự xét`, bt('mo_rong')), h('ul', { class: 'yeu-cau' }, xet.map(dongYc))),
+      BANG[k.bang] && h('p', { class: 'nho' }, BANG[k.bang]));
   }
 
   function vePhu(p) {
-    const muc = [['Thời gian', p.thoi_gian?.chu], ['Trợ cấp', p.tro_cap?.chu], ['Cách nộp', p.cach_nop?.email ? [p.cach_nop.email, ' ', chuNut('Chép', () => chep(p.cach_nop.email))] : p.cach_nop?.link ? h('a', { href: p.cach_nop.link }, 'Mở trang nộp') : p.cach_nop?.chu], ['Tiêu đề thư', p.cach_nop?.tieu_de_thu]].filter(([, v]) => v);
-    return muc.length > 0 && h('dl', { class: 'phu' }, muc.map(([t, v]) => h('div', {}, h('dt', {}, t), h('dd', {}, boNhan(v, t)))));
+    const nop = p.cach_nop ?? {};
+    const muc = [['Thời gian', p.thoi_gian?.chu], ['Trợ cấp', p.tro_cap?.chu], ['Cách nộp', nop.email ? [h('span', {}, nop.email), chuNut([bt('chep'), 'Chép'], () => chep(nop.email), { 'aria-label': 'Chép địa chỉ email' })] : nop.link ? h('a', { href: nop.link }, 'Mở trang nộp hồ sơ') : nop.chu], ['Tiêu đề thư', nop.tieu_de_thu]].filter(([, v]) => v);
+    return muc.length > 0 && h('section', { class: 'tam' }, h('h3', {}, 'Tin còn ghi'), h('dl', { class: 'phu' }, muc.map(([t, v]) => h('div', {}, h('dt', {}, t), h('dd', {}, boNhan(v, t))))));
   }
   function ghiChu(tin) {
     const el = h('textarea', { class: 'nhap', rows: '2', value: tin.ghi_chu ?? '', placeholder: 'Ghi chú riêng của bạn', 'aria-label': 'Ghi chú', maxlength: 4000 });
@@ -494,7 +584,7 @@ export function mo({ vo, duong, signal }) {
         baoLoi(e);
       }
     });
-    return h('section', {}, h('h3', {}, 'Ghi chú'), el);
+    return gap('ghi-chu', tin.ghi_chu ? 'Ghi chú của bạn' : 'Thêm ghi chú cho riêng bạn', { mo: Boolean(tin.ghi_chu) }, el);
   }
 
   /* ---------- Phím và đường dẫn ---------- */
@@ -523,7 +613,7 @@ export function mo({ vo, duong, signal }) {
     else if (k === 'g' && !coDon) datTrangThai('giu');
     else if (k === 'b' && !coDon) datTrangThai('bo');
     else if (k === 't' && !coDon) hopThu(ct.tin, () => { chon = null; taiDs(); });
-    else if (k === 'o') oCt.querySelector('.thanh-nut a[href]')?.click();
+    else if (k === 'o') oCt.querySelector('.mo-tin')?.click();
     else return false;
     return true;
   }
@@ -545,7 +635,9 @@ export function mo({ vo, duong, signal }) {
     if (d.hoi.thu && id) lay(`/api/tin/${id}`, signal).then((r) => !r.don && hopThu(r.tin, () => { chon = null; taiDs(); })).catch(baoLoi);
   }
   const doiCo = () => ct && veCt(true);
+  const doiHep = () => daTai && !ds.length && (veDs(), chon || veTrongCt());
   BA_COT.addEventListener('change', doiCo);
+  HEP.addEventListener('change', doiHep);
   capNhat(duong);
-  return { capNhat, phim, dong: () => { BA_COT.removeEventListener('change', doiCo); document.body.classList.remove('dang-doc-tin'); clearTimeout(hen); } };
+  return { capNhat, phim, dong: () => { BA_COT.removeEventListener('change', doiCo); HEP.removeEventListener('change', doiHep); document.body.classList.remove('dang-doc-tin'); clearTimeout(hen); } };
 }

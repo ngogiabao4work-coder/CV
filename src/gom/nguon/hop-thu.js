@@ -79,7 +79,7 @@ export default {
   async *lay(ctx) {
     const { email, may_chu } = ctx.cau_hinh;
     const matKhau = ctx.matKhau('mail_mat_khau');
-    if (!matKhau) throw new LoiTrang('Chưa có mật khẩu ứng dụng của hộp thư. Bấm sửa nguồn này rồi điền vào.');
+    if (!matKhau) throw new LoiTrang('Chưa có mật khẩu ứng dụng của hộp thư. Bấm sửa rồi điền vào.');
     const tu = congNgay(ctx.homNay, -SO_NGAY);
     ctx.buoc('Đang mở hộp thư');
     const thu = await quaImap({ may_chu: doanMayChu(email) ?? may_chu, email, mat_khau: matKhau.replace(/\s+/g, ''), hieu: ctx.hieu, noi: ctx.noiThu }, async (h) => {
