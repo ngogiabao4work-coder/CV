@@ -1,0 +1,58 @@
+{
+  "bay": "Không dấu nên \"sap mo\", \"sap xep\" trông y hệt SAP. \"khu R\" không phải ngôn ngữ R.",
+  "hom_nay": "2026-12-25",
+  "cho_san": {},
+  "phieu": {
+    "la_thuc_tap": true,
+    "cong_ty": "CONG TY TNHH NUOC MAM SAO BIEN XANH",
+    "vi_tri": "thuc tap sinh dieu phoi giao hang",
+    "noi_lam": {
+      "vung": [
+        "hcm"
+      ]
+    },
+    "han_nop": {
+      "ngay": "2027-01-05",
+      "kieu": "ro"
+    },
+    "thoi_gian": {
+      "so_thang": 3,
+      "ngay_tuan": 3
+    },
+    "cach_nop": {
+      "email": "tuyendung.saobienxanh@example.com",
+      "link": null
+    }
+  },
+  "yeu_cau": [
+    {
+      "goc": "Biet sap xep cong viec, dung gio",
+      "loai": "bat_buoc",
+      "ky_nang": "to_chuc"
+    },
+    {
+      "goc": "Excel co ban",
+      "loai": "bat_buoc",
+      "ky_nang": "excel"
+    },
+    {
+      "goc": "Giao tiep tot qua dien thoai",
+      "loai": "bat_buoc",
+      "ky_nang": "giao_tiep"
+    },
+    {
+      "goc": "Da tung lam viec voi Google Sheets",
+      "loai": "co_thi_tot",
+      "ky_nang": "google_sheets"
+    },
+    {
+      "goc": "Co kien thuc ve logistics",
+      "loai": "co_thi_tot",
+      "ky_nang": "kien_thuc_sc"
+    }
+  ],
+  "cam": [
+    "sap",
+    "r"
+  ]
+}

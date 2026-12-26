@@ -1,0 +1,48 @@
+{
+  "bay": "Văn xuôi, không có tiêu đề mục. Tuyển tới khi đủ khác với không ghi hạn. \"trong 2 ngày\" không phải hạn hay số ngày mỗi tuần.",
+  "hom_nay": "2026-12-25",
+  "cho_san": {},
+  "phieu": {
+    "la_thuc_tap": true,
+    "cong_ty": "Công ty Thực phẩm Mèo Ú",
+    "vi_tri": "thực tập sinh kho vận",
+    "noi_lam": {
+      "vung": [
+        "hcm"
+      ]
+    },
+    "han_nop": {
+      "ngay": null,
+      "kieu": "toi_khi_du"
+    },
+    "thoi_gian": {
+      "so_thang": 3,
+      "ngay_tuan": 4
+    },
+    "cach_nop": {
+      "email": "khovan.meou@example.com",
+      "link": null
+    }
+  },
+  "yeu_cau": [
+    {
+      "goc": "dùng Excel ổn",
+      "loai": "bat_buoc",
+      "ky_nang": "excel"
+    },
+    {
+      "goc": "biết chút tiếng Anh thì càng tốt",
+      "loai": "co_thi_tot",
+      "ky_nang": "tieng_anh"
+    },
+    {
+      "goc": "Có xe máy là bắt buộc",
+      "loai": "bat_buoc",
+      "ky_nang": "xe_may"
+    }
+  ],
+  "cam": [
+    "sap",
+    "r"
+  ]
+}

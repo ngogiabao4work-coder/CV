@@ -1,0 +1,60 @@
+{
+  "bay": "Hạn đã qua: giữ nguyên 15/12/2026, không đẩy sang 2027, không lấy ngày nhận việc thay vào.",
+  "hom_nay": "2026-12-25",
+  "cho_san": {},
+  "phieu": {
+    "la_thuc_tap": true,
+    "cong_ty": "Công ty TNHH Gốm Sứ Con Ốc Vàng",
+    "vi_tri": "Thực tập sinh Xuất nhập khẩu",
+    "noi_lam": {
+      "vung": [
+        "binh_duong"
+      ]
+    },
+    "han_nop": {
+      "ngay": "2026-12-15",
+      "kieu": "ro"
+    },
+    "thoi_gian": {
+      "so_thang": 3,
+      "ngay_tuan": 5,
+      "bat_dau": "2027-01-04"
+    },
+    "cach_nop": {
+      "email": "hr.conocvang@example.com",
+      "link": null
+    }
+  },
+  "yeu_cau": [
+    {
+      "goc": "Tiếng Anh đọc hiểu chứng từ",
+      "loai": "bat_buoc",
+      "ky_nang": "tieng_anh"
+    },
+    {
+      "goc": "Nắm được Incoterms 2020",
+      "loai": "bat_buoc",
+      "ky_nang": "incoterms"
+    },
+    {
+      "goc": "Dùng được Word và Excel",
+      "loai": "bat_buoc",
+      "ky_nang": [
+        "excel",
+        "van_phong"
+      ]
+    },
+    {
+      "goc": "Có chứng chỉ khai báo hải quan",
+      "loai": "co_thi_tot",
+      "ky_nang": [
+        "hai_quan",
+        "hai_quan_dien_tu"
+      ]
+    }
+  ],
+  "cam": [
+    "r",
+    "sap"
+  ]
+}

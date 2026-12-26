@@ -1,0 +1,56 @@
+{
+  "bay": "Hạn 09/01 không có năm và vắt qua năm mới: gán năm 2026 thì thành quá hạn 11 tháng. Không được đọc thành ngày 1 tháng 9. \"1 buổi/tuần\" không phải số ngày thực tập.",
+  "hom_nay": "2026-12-25",
+  "cho_san": {
+    "dang_ngay": "2026-12-18"
+  },
+  "phieu": {
+    "la_thuc_tap": true,
+    "cong_ty": "CHUỖI CỬA HÀNG GẤU TRÚC ĐỘI NÓN",
+    "vi_tri": "thực tập sinh Kế hoạch nhu cầu",
+    "noi_lam": {
+      "vung": [
+        "hcm"
+      ]
+    },
+    "han_nop": {
+      "ngay": "2027-01-09",
+      "kieu": "suy_nam"
+    },
+    "thoi_gian": {
+      "so_thang": 3,
+      "ngay_tuan": 4
+    },
+    "cach_nop": {
+      "email": "thuctap.gautruc@example.com",
+      "link": null
+    },
+    "sinh_vien": {
+      "con_sv": true
+    }
+  },
+  "yeu_cau": [
+    {
+      "goc": "Excel khá, biết dùng hàm IF, SUMIFS",
+      "loai": "bat_buoc",
+      "ky_nang": [
+        "excel",
+        "excel_nang_cao"
+      ]
+    },
+    {
+      "goc": "Đã làm bài tập lớn về dự báo nhu cầu",
+      "loai": "co_thi_tot",
+      "ky_nang": "du_bao"
+    },
+    {
+      "goc": "Biết SQL",
+      "loai": "co_thi_tot",
+      "ky_nang": "sql"
+    }
+  ],
+  "cam": [
+    "r",
+    "sap"
+  ]
+}

@@ -1,0 +1,24 @@
+CONG TY TNHH NUOC MAM SAO BIEN XANH
+Tuyen thuc tap sinh dieu phoi giao hang
+
+Cong ty sap mo them kho moi o khu R nen can them nguoi phu.
+
+Noi lam viec: Quan Binh Tan, TP HCM
+Thoi gian: 3 thang, it nhat 3 ngay/tuan
+Phu cap: 3 trieu/thang
+
+Cong viec:
+- Len lich xe giao hang moi ngay, goi tai xe xac nhan gio
+- Doi chieu phieu giao voi so luong thuc nhan
+
+Yeu cau:
+- Biet sap xep cong viec, dung gio
+- Excel co ban
+- Giao tiep tot qua dien thoai
+
+Uu tien:
+- Da tung lam viec voi Google Sheets
+- Co kien thuc ve logistics
+
+Nop CV: tuyendung.saobienxanh@example.com
+Han chot nhan ho so: 05/01/2027

@@ -1,0 +1,28 @@
+CÔNG TY CỔ PHẦN KHO VẬN CÁ CHÉP BAY
+TUYỂN DỤNG: Thực tập sinh Kế hoạch vật tư
+
+GIỚI THIỆU
+Chúng tôi vận hành 3 kho hàng tiêu dùng tại khu vực phía Nam.
+
+Địa điểm làm việc: Lô B7, KCN Mây Hồng, TP. Thủ Đức, TP. Hồ Chí Minh
+Thời gian thực tập: 3 tháng, tối thiểu 4 ngày/tuần, bắt đầu từ 18/01/2027
+Trợ cấp: 4.000.000 đồng/tháng, có cơm trưa
+
+MÔ TẢ CÔNG VIỆC
+- Theo dõi tồn kho nguyên vật liệu, đối chiếu với kế hoạch sản xuất hằng tuần
+- Lập đề nghị mua hàng khi tồn xuống dưới mức an toàn
+- Nhập số liệu giao nhận lên phần mềm kho
+
+YÊU CẦU
+- Sinh viên năm cuối ngành Kỹ thuật hệ thống công nghiệp, Logistics hoặc tương đương
+- Sử dụng được Excel (VLOOKUP, PivotTable)
+- Đọc hiểu tài liệu tiếng Anh
+- Cẩn thận với số liệu
+
+ƯU TIÊN
+- Đã học hoặc từng dùng SAP
+- Biết Power BI
+
+CÁCH NỘP
+Gửi CV về tuyendung.cachepbay@example.com, tiêu đề ghi "TTS Kế hoạch vật tư - Họ tên".
+Hạn nộp hồ sơ: 10/01/2027

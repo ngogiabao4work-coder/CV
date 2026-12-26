@@ -1,0 +1,66 @@
+{
+  "bay": "\"Excellent\" không phải Excel, \"R&D\" không phải ngôn ngữ R. Bốn mốc ngày, chỉ một là hạn nộp, nằm trong câu nộp CV chứ không có nhãn Deadline.",
+  "hom_nay": "2026-12-25",
+  "cho_san": {
+    "dang_ngay": "2026-12-12"
+  },
+  "phieu": {
+    "la_thuc_tap": true,
+    "cong_ty": "Moonwhale Supply Co.",
+    "vi_tri": "Supply Chain Planning Intern",
+    "noi_lam": {
+      "vung": [
+        "hcm"
+      ]
+    },
+    "han_nop": {
+      "ngay": "2027-01-08",
+      "kieu": "ro"
+    },
+    "thoi_gian": {
+      "so_thang": 6,
+      "ngay_tuan": 5,
+      "toan_thoi_gian": true,
+      "bat_dau": "2027-02-01"
+    },
+    "cach_nop": {
+      "email": "careers.moonwhale@example.com",
+      "link": null
+    },
+    "sinh_vien": {
+      "con_sv": true
+    }
+  },
+  "yeu_cau": [
+    {
+      "goc": "Excellent written and spoken English",
+      "loai": "bat_buoc",
+      "ky_nang": "tieng_anh"
+    },
+    {
+      "goc": "Basic SQL (joins, aggregation)",
+      "loai": "bat_buoc",
+      "ky_nang": "sql"
+    },
+    {
+      "goc": "Strong attention to detail",
+      "loai": "bat_buoc",
+      "ky_nang": "can_than"
+    },
+    {
+      "goc": "Python for data cleaning",
+      "loai": "co_thi_tot",
+      "ky_nang": "python"
+    },
+    {
+      "goc": "Coursework in demand forecasting",
+      "loai": "co_thi_tot",
+      "ky_nang": "du_bao"
+    }
+  ],
+  "cam": [
+    "excel",
+    "r",
+    "sap"
+  ]
+}

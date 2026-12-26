@@ -1,0 +1,24 @@
+Moonwhale Supply Co.
+Supply Chain Planning Intern
+
+Posted: December 12, 2026
+Location: District 7, Ho Chi Minh City
+Duration: 6 months, full-time (Monday to Friday), starting February 1, 2027
+Allowance: VND 6,000,000 per month
+
+About the role
+You will support our demand planners, work closely with the R&D team, and prepare weekly stock reports.
+
+Requirements
+- Final-year student in Industrial Engineering, Supply Chain or a related field
+- Excellent written and spoken English
+- Basic SQL (joins, aggregation)
+- Strong attention to detail
+
+Nice to have
+- Python for data cleaning
+- Coursework in demand forecasting
+
+How to apply
+Send your CV to careers.moonwhale@example.com by January 8, 2027.
+Shortlisted candidates will be interviewed the week of January 18, 2027.

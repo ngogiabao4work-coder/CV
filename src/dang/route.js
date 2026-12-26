@@ -18,7 +18,6 @@ export function moPhan(app) {
   function nhac(loai, id) {
     if (loai === 'han') {
       const t = app.doc.layTin(kiem.so(id, 'tin này'));
-      if (!t) throw khongThay('tin này');
       if (!t.han_nop) throw new Loi('chua_co_han', 'Tin này chưa có hạn nộp. Ghi hạn vào rồi thêm vào lịch.');
       if (!t.han_xac_nhan) throw new Loi('han_chua_xac_nhan', `Hạn ${hienNgay(t.han_nop)} do máy đọc. Bấm xác nhận hạn trước khi thêm vào lịch.`, 409);
       const con = cachNgay(app.homNay(), t.han_nop);

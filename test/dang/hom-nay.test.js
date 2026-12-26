@@ -9,11 +9,8 @@ async function dung(t, { khai = true } = {}) {
   const { app } = m;
   app.doc = {
     ...app.doc,
-    layTin: (id) => {
-      const r = app.db.prepare('SELECT * FROM tin WHERE id = ?').get(id);
-      return r ? { ...r, phieu: JSON.parse(r.phieu) } : null;
-    },
-    tomTat: (x) => ({ id: x.id, tieu_de: x.tieu_de, cong_ty: x.cong_ty, trang_thai: x.trang_thai, han_nop: x.han_nop, han_xac_nhan: x.han_xac_nhan, con_ngay: x.han_nop ? cachNgay(app.homNay(), x.han_nop) : null, ket: x.phieu.ket ?? 'nen_nop', diem_xep: x.phieu.diem ?? 0, cau: x.phieu.cau ?? 'Nên nộp.' }),
+    locLai: () => {},
+    tomTatNhieu: (ids) => ids.map((id) => app.db.prepare('SELECT * FROM tin WHERE id = ?').get(id)).map((r) => ({ ...r, phieu: JSON.parse(r.phieu) })).map((x) => ({ id: x.id, tieu_de: x.tieu_de, cong_ty: x.cong_ty, trang_thai: x.trang_thai, han_nop: x.han_nop, han_xac_nhan: x.han_xac_nhan, con_ngay: x.han_nop ? cachNgay(app.homNay(), x.han_nop) : null, ket: x.phieu.ket ?? 'nen_nop', diem_xep: x.phieu.diem ?? 0, cau: x.phieu.cau ?? 'Nên nộp.' })),
   };
   if (khai) {
     await m.ok('PUT', '/api/cai-dat', { dieu_kien: { ngay_tuan: 4, so_thang: 3 } });

@@ -1,0 +1,56 @@
+{
+  "bay": "Toàn bộ tệp .txt ở dạng NFD (dấu tách rời), đáp án ở dạng NFC. Số tháng và hạn nộp viết bằng chữ. Làm ở Đồng Nai.",
+  "hom_nay": "2026-12-25",
+  "cho_san": {},
+  "phieu": {
+    "la_thuc_tap": true,
+    "cong_ty": "Công ty TNHH Bao Bì Trăng Khuyết",
+    "vi_tri": "Thực tập sinh Quản lý tồn kho",
+    "noi_lam": {
+      "vung": [
+        "dong_nai"
+      ]
+    },
+    "han_nop": {
+      "ngay": "2027-01-12",
+      "kieu": "ro"
+    },
+    "thoi_gian": {
+      "so_thang": 3,
+      "ngay_tuan": 4
+    },
+    "cach_nop": {
+      "email": "nhansu.trangkhuyet@example.com",
+      "link": null
+    },
+    "sinh_vien": {
+      "con_sv": true
+    }
+  },
+  "yeu_cau": [
+    {
+      "goc": "Biết dùng Excel để lập bảng tổng hợp",
+      "loai": "bat_buoc",
+      "ky_nang": "excel"
+    },
+    {
+      "goc": "Hiểu cách tính tồn kho an toàn",
+      "loai": "bat_buoc",
+      "ky_nang": "ton_kho"
+    },
+    {
+      "goc": "Từng tham gia dự án Lean ở trường hoặc ở xưởng",
+      "loai": "co_thi_tot",
+      "ky_nang": "lean"
+    },
+    {
+      "goc": "Tiếng Trung giao tiếp",
+      "loai": "co_thi_tot",
+      "ky_nang": "tieng_trung"
+    }
+  ],
+  "cam": [
+    "sap",
+    "r"
+  ]
+}

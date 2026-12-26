@@ -1,0 +1,2 @@
+# Giữ nguyên từng byte: có mẫu CRLF và mẫu NFD.
+*.txt -text

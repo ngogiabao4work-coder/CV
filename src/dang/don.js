@@ -80,7 +80,15 @@ export function moDon(app) {
   /** Sự kiện đã đổi thì tính lại đơn. Trả về trạng thái mới. */
   function tinhLai(id) {
     const cu = q.mot.get(id);
-    const m = suyRa(q.sk.all(id), app.homNay());
+    let sk = q.sk.all(id);
+    // Ghi bù "họ trả lời ngày 10" sau khi app đã tự ghi im lặng ngày 15: mốc im lặng đó sai từ đầu, bỏ đi.
+    const traLoi = sk.find((s) => LA_TRA_LOI.has(s.loai));
+    const thua = traLoi ? sk.filter((s) => s.loai === 'tu_im_lang' && traLoi.ngay < s.ngay) : [];
+    if (thua.length) {
+      for (const s of thua) q.xoaSk.run(s.id);
+      sk = sk.filter((s) => !thua.includes(s));
+    }
+    const m = suyRa(sk, app.homNay());
     // Lịch phỏng vấn ở tương lai: giữ ngày họ trả lời đã ghi lần đầu, đừng trôi theo ngày mở app.
     if (m.tra_loi_ngay && cu.tra_loi_ngay && cu.tra_loi_ngay < m.tra_loi_ngay) m.tra_loi_ngay = cu.tra_loi_ngay;
     q.ghiSuyRa.run(m.trang_thai, m.tra_loi_ngay, m.hoi_lai_xong, id);
@@ -144,8 +152,15 @@ export function moDon(app) {
   /** Người dùng sửa thẳng trạng thái: lùi lại thì gỡ sự kiện ghi nhầm, tiến tới thì thêm sự kiện mới. */
   function datTrangThai(d, moi) {
     const nay = app.homNay();
+    const sk = q.sk.all(d.id);
+    // Vừa ghi hôm nay mà đổi về đúng trạng thái trước đó là bấm nhầm: gỡ sự kiện ấy, không thì "họ đã trả lời" còn lại và thống kê sai.
+    const cuoi = sk.filter((s) => s.loai in BAC).reduce((a, s) => (!a || s.id > a.id ? s : a), null);
+    if (moi !== 'dang_cho' && cuoi && cuoi.ngay >= nay && suyRa(sk.filter((s) => s !== cuoi), nay).trang_thai === moi) {
+      q.xoaSk.run(cuoi.id);
+      db.prepare('UPDATE don SET tra_loi_ngay = NULL WHERE id = ?').run(d.id);
+      return;
+    }
     if (BAC[moi] < BAC[d.trang_thai]) {
-      const sk = q.sk.all(d.id);
       const con = [...sk];
       const go = [];
       while (con.length && suyRa(con, nay).trang_thai !== moi) {

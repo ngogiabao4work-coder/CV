@@ -1,0 +1,69 @@
+{
+  "bay": "Mục Yêu cầu trộn bắt buộc với có thì tốt; một dòng chứa cả hai, phải tách. \"not required\" chứa chữ \"required\". File CRLF, có khoảng trắng không ngắt và emoji.",
+  "hom_nay": "2026-12-25",
+  "cho_san": {},
+  "phieu": {
+    "la_thuc_tap": true,
+    "cong_ty": "LÁ SEN ROBOTICS VIỆT NAM",
+    "vi_tri": "Procurement Intern (Thực tập sinh Mua hàng)",
+    "noi_lam": {
+      "vung": [
+        "hcm"
+      ]
+    },
+    "han_nop": {
+      "ngay": "2027-01-15",
+      "kieu": "ro"
+    },
+    "thoi_gian": {
+      "so_thang": 4,
+      "ngay_tuan": 3
+    },
+    "cach_nop": {
+      "email": "hr.lasenrobotics@example.com",
+      "link": null
+    },
+    "sinh_vien": {
+      "con_sv": true
+    }
+  },
+  "yeu_cau": [
+    {
+      "goc": "Thành thạo Excel",
+      "loai": "bat_buoc",
+      "ky_nang": [
+        "excel",
+        "excel_nang_cao"
+      ]
+    },
+    {
+      "goc": "biết thêm Power BI là điểm cộng",
+      "loai": "co_thi_tot",
+      "ky_nang": "power_bi"
+    },
+    {
+      "goc": "Tiếng Anh giao tiếp qua email với supplier",
+      "loai": "bat_buoc",
+      "ky_nang": "tieng_anh"
+    },
+    {
+      "goc": "Biết SAP MM is a plus",
+      "loai": "co_thi_tot",
+      "ky_nang": "sap"
+    },
+    {
+      "goc": "Có laptop cá nhân",
+      "loai": "bat_buoc",
+      "ky_nang": "laptop"
+    },
+    {
+      "goc": "Hiểu Incoterms (preferred, not required)",
+      "loai": "co_thi_tot",
+      "ky_nang": "incoterms"
+    }
+  ],
+  "cam": [
+    "r",
+    "bao_gia"
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "bay": "Tin nền, phải đúng hết. Ngày bắt đầu 18/01/2027 đứng trước hạn nộp trong tin. Việc trong phần mô tả không phải yêu cầu.",
+  "hom_nay": "2026-12-25",
+  "cho_san": {},
+  "phieu": {
+    "la_thuc_tap": true,
+    "cong_ty": "CÔNG TY CỔ PHẦN KHO VẬN CÁ CHÉP BAY",
+    "vi_tri": "Thực tập sinh Kế hoạch vật tư",
+    "noi_lam": {
+      "vung": [
+        "hcm"
+      ]
+    },
+    "han_nop": {
+      "ngay": "2027-01-10",
+      "kieu": "ro"
+    },
+    "thoi_gian": {
+      "so_thang": 3,
+      "ngay_tuan": 4,
+      "bat_dau": "2027-01-18"
+    },
+    "cach_nop": {
+      "email": "tuyendung.cachepbay@example.com",
+      "link": null
+    },
+    "sinh_vien": {
+      "con_sv": true
+    }
+  },
+  "yeu_cau": [
+    {
+      "goc": "Sử dụng được Excel (VLOOKUP, PivotTable)",
+      "loai": "bat_buoc",
+      "ky_nang": [
+        "excel",
+        "excel_nang_cao"
+      ]
+    },
+    {
+      "goc": "Đọc hiểu tài liệu tiếng Anh",
+      "loai": "bat_buoc",
+      "ky_nang": "tieng_anh"
+    },
+    {
+      "goc": "Cẩn thận với số liệu",
+      "loai": "bat_buoc",
+      "ky_nang": "can_than"
+    },
+    {
+      "goc": "Đã học hoặc từng dùng SAP",
+      "loai": "co_thi_tot",
+      "ky_nang": "sap"
+    },
+    {
+      "goc": "Biết Power BI",
+      "loai": "co_thi_tot",
+      "ky_nang": "power_bi"
+    }
+  ],
+  "cam": [
+    "r",
+    "ton_kho",
+    "mua_hang",
+    "ke_hoach_sx"
+  ]
+}

@@ -1,0 +1,23 @@
+CHUỖI CỬA HÀNG GẤU TRÚC ĐỘI NÓN
+Tuyển thực tập sinh Kế hoạch nhu cầu
+
+Ngày đăng: 18/12/2026
+Địa điểm: Quận Phú Nhuận, TP.HCM
+Thực tập 3-4 tháng, từ 4 ngày/tuần
+Phụ cấp 200.000 đồng/ngày
+
+Việc của bạn:
+- Theo dõi hàng bán chậm, đề xuất chuyển hàng giữa các cửa hàng
+- Hỗ trợ dự báo đơn đặt cho dịp lễ
+
+Điều kiện:
+- Sinh viên năm cuối, có giấy giới thiệu của trường
+- Excel khá, biết dùng hàm IF, SUMIFS
+- Chịu khó đi cửa hàng thực tế 1 buổi/tuần
+
+Sẽ là lợi thế nếu bạn:
+- Đã làm bài tập lớn về dự báo nhu cầu
+- Biết SQL
+
+Hạn nhận CV: 09/01
+Gửi về: thuctap.gautruc@example.com

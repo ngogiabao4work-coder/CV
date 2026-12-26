@@ -1,0 +1,22 @@
+Công ty CP Giấy Ngôi Sao Nhăn
+Thực tập sinh Phân tích dữ liệu chuỗi cung ứng
+
+Đăng ngày: 20/12/2026 | Cập nhật: 22/12/2026 | Lượt xem: 148
+
+Khu vực: Quận 3, TP. Hồ Chí Minh
+Thời gian thực tập: trao đổi khi phỏng vấn
+Dự kiến phỏng vấn ngày 08/01/2027, bắt đầu làm đầu tháng 2/2027.
+
+Bạn sẽ làm gì?
+- Gom số liệu bán hàng và tồn kho từ 12 chi nhánh
+- Dựng báo cáo tuần cho trưởng bộ phận kế hoạch
+
+Yêu cầu
+- Viết được truy vấn SQL cơ bản
+- Dùng Power BI hoặc công cụ tương tự để dựng báo cáo
+- Trình bày rõ ràng
+
+Lợi thế
+- Biết Python
+
+Ứng tuyển tại: https://example.com/tuyen/ngoi-sao-nhan

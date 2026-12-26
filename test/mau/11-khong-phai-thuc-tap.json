@@ -1,0 +1,50 @@
+{
+  "bay": "Có chữ \"thực tập\" và \"thực tập sinh\" nhưng là việc chính thức. \"2 năm kinh nghiệm\" không phải thời gian thực tập.",
+  "hom_nay": "2026-12-25",
+  "cho_san": {},
+  "phieu": {
+    "la_thuc_tap": false,
+    "cong_ty": "Công ty TNHH Dừa Nước Bốn Mùa",
+    "vi_tri": "Nhân viên Mua hàng (Purchasing Executive)",
+    "noi_lam": {
+      "vung": [
+        "long_an"
+      ]
+    },
+    "han_nop": {
+      "ngay": "2027-01-30",
+      "kieu": "ro"
+    },
+    "thoi_gian": {
+      "so_thang": null,
+      "ngay_tuan": 6,
+      "toan_thoi_gian": true
+    },
+    "cach_nop": {
+      "email": "tuyendung.duanuoc@example.com",
+      "link": null
+    },
+    "sinh_vien": {
+      "con_sv": false
+    }
+  },
+  "yeu_cau": [
+    {
+      "goc": "Thành thạo Excel",
+      "loai": "bat_buoc",
+      "ky_nang": [
+        "excel",
+        "excel_nang_cao"
+      ]
+    },
+    {
+      "goc": "Tiếng Anh giao tiếp",
+      "loai": "bat_buoc",
+      "ky_nang": "tieng_anh"
+    }
+  ],
+  "cam": [
+    "r",
+    "sap"
+  ]
+}

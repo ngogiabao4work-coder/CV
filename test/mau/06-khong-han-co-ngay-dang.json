@@ -1,0 +1,49 @@
+{
+  "bay": "Bốn mốc thời gian (đăng, cập nhật, phỏng vấn, bắt đầu), không mốc nào là hạn nộp. Số tháng, số ngày, email cũng không có. Nộp bằng link.",
+  "hom_nay": "2026-12-25",
+  "cho_san": {},
+  "phieu": {
+    "la_thuc_tap": true,
+    "cong_ty": "Công ty CP Giấy Ngôi Sao Nhăn",
+    "vi_tri": "Thực tập sinh Phân tích dữ liệu chuỗi cung ứng",
+    "noi_lam": {
+      "vung": [
+        "hcm"
+      ]
+    },
+    "han_nop": {
+      "ngay": null,
+      "kieu": "khong_ghi"
+    },
+    "thoi_gian": {
+      "so_thang": null,
+      "ngay_tuan": null
+    },
+    "cach_nop": {
+      "email": null,
+      "link": "https://example.com/tuyen/ngoi-sao-nhan"
+    }
+  },
+  "yeu_cau": [
+    {
+      "goc": "Viết được truy vấn SQL cơ bản",
+      "loai": "bat_buoc",
+      "ky_nang": "sql"
+    },
+    {
+      "goc": "Dùng Power BI hoặc công cụ tương tự để dựng báo cáo",
+      "loai": "bat_buoc",
+      "ky_nang": "power_bi"
+    },
+    {
+      "goc": "Biết Python",
+      "loai": "co_thi_tot",
+      "ky_nang": "python"
+    }
+  ],
+  "cam": [
+    "excel",
+    "r",
+    "sap"
+  ]
+}

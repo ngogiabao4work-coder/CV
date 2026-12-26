@@ -260,3 +260,48 @@ test('lịch: hạn phải xác nhận trước, đơn và phỏng vấn tải �
   assert.match((await goi('GET', `/api/lich/phong-van/${pv.don.su_kien[0].id}`)).chu, /DTSTART;VALUE=DATE:20270108/);
   assert.match((await ok('GET', `/api/lich-google/hoi-lai/${don.id}`)).link, /^https:\/\/calendar\.google\.com\//);
 });
+
+test('đơn đã im lặng, bấm nhầm Phỏng vấn rồi hoàn tác: không còn dấu "họ đã trả lời"', async (t) => {
+  const { ok } = await moApp(t);
+  const { don } = await ok('POST', '/api/don', { cong_ty: 'Cá Chép Bay', gui_ngay: '2026-10-01' });
+  assert.equal(don.trang_thai, 'im_lang');
+  assert.equal((await ok('PATCH', `/api/don/${don.id}`, { trang_thai: 'phong_van' })).don.trang_thai, 'phong_van');
+  const ve = (await ok('PATCH', `/api/don/${don.id}`, { trang_thai: 'im_lang' })).don;
+  assert.equal(ve.trang_thai, 'im_lang');
+  assert.equal(ve.tra_loi_ngay, null);
+  assert.ok(!ve.su_kien.some((s) => s.loai === 'phong_van'));
+  const nham = (await ok('POST', `/api/don/${don.id}/su-kien`, { loai: 'phong_van', ngay: '2027-01-05' })).don;
+  assert.equal(nham.trang_thai, 'phong_van');
+  assert.equal((await ok('PATCH', `/api/don/${don.id}`, { trang_thai: 'im_lang' })).don.tra_loi_ngay, null);
+});
+
+test('phỏng vấn thật từ trước rồi mới im lặng: vẫn giữ là họ đã trả lời', async (t) => {
+  const { ok } = await moApp(t);
+  const { don } = await ok('POST', '/api/don', { cong_ty: 'Cá Chép Bay', gui_ngay: '2026-11-20' });
+  await ok('POST', `/api/don/${don.id}/su-kien`, { loai: 'phong_van', ngay: '2026-12-01' });
+  const ve = (await ok('PATCH', `/api/don/${don.id}`, { trang_thai: 'im_lang' })).don;
+  assert.equal(ve.trang_thai, 'im_lang');
+  assert.equal(ve.tra_loi_ngay, '2026-12-01');
+});
+
+test('nhận rồi bấm nhầm Từ chối, hoàn tác về Nhận: không thừa sự kiện', async (t) => {
+  const { ok } = await moApp(t);
+  const { don } = await ok('POST', '/api/don', { cong_ty: 'Cá Chép Bay', gui_ngay: '2026-12-01' });
+  await ok('POST', `/api/don/${don.id}/su-kien`, { loai: 'nhan', ngay: '2026-12-20' });
+  await ok('PATCH', `/api/don/${don.id}`, { trang_thai: 'tu_choi' });
+  const ve = (await ok('PATCH', `/api/don/${don.id}`, { trang_thai: 'nhan' })).don;
+  assert.deepEqual(ve.su_kien.map((s) => s.loai), ['nhan']);
+});
+
+test('ghi bù "họ trả lời" cho đơn app đã tự cho là im lặng: đơn sống lại, mốc im lặng biến mất', async (t) => {
+  const { ok } = await moApp(t);
+  const { don } = await ok('POST', '/api/don', { cong_ty: 'Cá Chép Bay', gui_ngay: '2026-11-01' });
+  assert.equal(don.trang_thai, 'im_lang');
+  const bu = (await ok('POST', `/api/don/${don.id}/su-kien`, { loai: 'tra_loi', ngay: '2026-11-10' })).don;
+  assert.equal(bu.trang_thai, 'dang_cho');
+  assert.equal(bu.tra_loi_ngay, '2026-11-10');
+  assert.deepEqual(bu.su_kien.map((s) => s.loai), ['tra_loi']);
+  const xoa = (await ok('DELETE', `/api/don/${don.id}/su-kien/${bu.su_kien[0].id}`)).don;
+  assert.equal(xoa.trang_thai, 'im_lang');
+  assert.equal(xoa.tra_loi_ngay, null);
+});

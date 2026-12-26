@@ -36,7 +36,8 @@ export function moHomNay(app, don) {
   return function homNay() {
     const nay = app.homNay();
     const ds = don.tatCa();
-    const tin = q.tin.all(nay).map((r) => app.doc.tomTat(app.doc.layTin(r.id)));
+    app.doc.locLai(); // vừa đổi từ khoá hay khu vực thì tin bị giấu cũng phải đổi theo
+    const tin = app.doc.tomTatNhieu(q.tin.all(nay).map((r) => r.id));
     const seNop = tin.filter((t) => t.trang_thai === 'se_nop');
     const canXem = tin.filter((t) => t.trang_thai === 'moi');
     const giu = tin.filter((t) => t.trang_thai === 'giu');
@@ -74,7 +75,7 @@ export function moHomNay(app, don) {
       if (canXem.length) return { loai: 'xem', tieu_de: `Còn ${canXem.length} tin chưa xem`, mo_ta: 'Xem nhanh, tin nào được thì chuyển sang "Sẽ nộp".', nut: 'Xem tin' };
       if (!q.coTin.get()) return { loai: 'gom', tieu_de: 'Chưa có tin nào', mo_ta: 'Bấm gom để app đi tìm, hoặc dán một tin bạn đã thấy.', nut: 'Gom tin' };
       if (k.can_them) return { loai: 'gom', tieu_de: 'Hết tin để chọn', mo_ta: `${k.cau} Gom thêm hoặc dán một tin bạn đã thấy.`, nut: 'Gom tin' };
-      return { loai: 'nghi', tieu_de: 'Hôm nay xong rồi', mo_ta: k.cau, nut: 'Xem nơi đã gửi' };
+      return { loai: 'nghi', tieu_de: 'Hôm nay xong rồi', mo_ta: k.cau, nut: null };
     }
 
     return {
