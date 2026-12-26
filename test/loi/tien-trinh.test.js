@@ -39,7 +39,9 @@ test('thư mục có dấu cách và dấu tiếng Việt, mở hai lần, tắt
   assert.match(b.ra, /đang chạy sẵn/);
   assert.equal((await fetch(`http://127.0.0.1:${cong}/api/song`)).status, 200, 'bản đầu vẫn sống');
   a.kill('SIGTERM');
-  assert.equal(await a.xong, 0);
+  const ma = await a.xong;
+  // Windows không có SIGTERM: Node giết thẳng, coi như đóng cửa sổ
+  assert.equal(ma, process.platform === 'win32' ? 'SIGTERM' : 0);
 });
 
 test('bấm đúp hai lần thật nhanh: đúng một bản chạy, bản kia không báo nhầm là chương trình khác', async () => {

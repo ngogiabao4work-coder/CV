@@ -274,6 +274,7 @@ td.so { white-space: nowrap; }
 .can-than { padding: 6px 0 14px 24px; display: grid; gap: 8px; }
 .thieu-ds > li { padding: 12px 0 16px; border-bottom: 1px solid var(--ke); display: grid; gap: 6px; }
 .bai { display: grid; gap: 4px; }
+.chua-hoi { gap: 8px; padding: 12px 0 16px; border-bottom: 1px solid var(--ke); }
 .bai-buoc { list-style: decimal; padding-left: 20px; }
 .cot-thieu > .nhat { padding-top: 10px; }
 .kn-nhom { border-bottom: 1px solid var(--ke); }

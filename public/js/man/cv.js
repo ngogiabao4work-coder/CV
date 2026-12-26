@@ -78,6 +78,8 @@ export function mo({ vo, duong, signal }) {
     const can = d.can ?? [];
     const lonNhat = Math.max(1, ...can.map((c) => c.so_tin));
     const mucKn = new Map((d.ky_nang ?? []).map((k) => [k.id, k]));
+    // Nhiều tin đòi mà app chưa hỏi: phải nói ra, không được coi là "không thiếu".
+    const chuaHoi = can.filter((c) => !c.muc && c.bat_buoc > 0 && c.so_tin >= 2).slice(0, 3);
     const khac = (d.ky_nang ?? []).filter((k) => k.muc && !can.some((c) => c.id === k.id));
     thay(oBa,
       h('section', { class: 'cot-co', 'aria-labelledby': 'td-co' }, h('div', { class: 'cot-dau' }, h('h2', { id: 'td-co' }, 'Đã có'), h('span', { class: 'nhat' }, viec.length ? `${viec.length} việc đã làm` : '')),
@@ -87,7 +89,15 @@ export function mo({ vo, duong, signal }) {
           h('ul', { class: 'can-ds' }, can.map((c) => dongCan(c, lonNhat, mucKn.get(c.id))))] : trong('Chưa có tin để đếm', 'Gom vài tin về, phần này sẽ cho biết nhà tuyển dụng đòi gì nhiều nhất.', h('a', { class: 'nut', href: '#/gom' }, 'Sang Gom')),
         khac.length > 0 && h('details', {}, h('summary', {}, `Bạn có thêm ${khac.length} kỹ năng chưa tin nào đòi`), h('p', {}, khac.map((k) => k.ten).join(', ')))),
       h('section', { class: 'cot-thieu', 'aria-labelledby': 'td-thieu' }, h('div', { class: 'cot-dau' }, h('h2', { id: 'td-thieu' }, 'Đang thiếu'), h('span', { class: 'nhat' }, d.thieu?.length ? 'bù cái nào cũng được, mỗi lúc một cái' : '')),
-        d.thieu?.length ? h('ol', { class: 'thieu-ds' }, d.thieu.map(dongThieu)) : h('p', { class: 'nhat trong-nho' }, can.length ? 'Chưa thấy thiếu thứ gì đáng kể. Cứ đi nộp.' : 'Có tin và có kho việc rồi thì app mới biết bạn thiếu gì.'),
+        chuaHoi.length > 0 && h('div', { class: 'bai chua-hoi' }, h('p', {}, 'App chưa biết bạn có dùng mấy thứ này không, bấm để trả lời:'),
+          h('div', { class: 'cum' }, chuaHoi.map((c) => nut(`${c.ten} (${c.so_tin} tin đòi)`, () => {
+            chonKn = c.id;
+            veBa();
+            const o = oBa.querySelector(`[data-can="${CSS.escape(c.id)}"]`);
+            o?.scrollIntoView({ block: 'center' });
+            o?.querySelector('.can-dong')?.focus();
+          })))),
+        d.thieu?.length ? h('ol', { class: 'thieu-ds' }, d.thieu.map(dongThieu)) : h('p', { class: 'nhat trong-nho' }, chuaHoi.length ? 'Trả lời xong app mới nói được bạn thiếu gì.' : can.length ? 'Chưa thấy thiếu thứ gì đáng kể. Cứ đi nộp.' : 'Có tin và có kho việc rồi thì app mới biết bạn thiếu gì.'),
         d.thieu?.length > 0 && h('p', { class: 'nhat' }, 'Thiếu một hai thứ vẫn nộp được, đừng chờ bù xong.')));
     soi();
   }
