@@ -1,1 +1,1 @@
-{ "name": "Radar Thực Tập", "short_name": "Radar", "lang": "vi", "start_url": "/", "display": "standalone", "background_color": "#f3f5f9", "theme_color": "#1d3472", "icons": [{ "src": "/bieu-tuong.svg", "sizes": "any", "type": "image/svg+xml" }] }
+{ "name": "Radar Thực Tập", "short_name": "Radar", "lang": "vi", "start_url": "/", "display": "standalone", "background_color": "#f0f6ff", "theme_color": "#1565e0", "icons": [{ "src": "/bieu-tuong.svg", "sizes": "any", "type": "image/svg+xml" }] }

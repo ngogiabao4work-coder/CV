@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { join, normalize, extname, sep } from 'node:path';
 import { Loi } from './loi.js';
 
-const KIEU = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json' };
+const KIEU = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json' };
 const TOI_DA = 12 * 1024 * 1024;
 const TOI_DA_RIENG = { '/api/nap-lai': 300 * 1024 * 1024 }; // tệp sao lưu có thể lớn
 const TEN_THIET_BI = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i; // Windows mở nhầm thành thiết bị

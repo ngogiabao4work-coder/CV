@@ -1,0 +1,21 @@
+/* Mảnh nhỏ dùng ở nhiều màn */
+.khoi { display: block; }
+.xuong-dong { white-space: pre-wrap; }
+.trong-nho { padding: 14px 0; max-width: 62ch; }
+.rong-het { width: 100%; }
+.trang.hep { max-width: 860px; }
+.nhap.ngan { width: 92px; }
+.chua-ro { color: var(--muc-nhat); font-style: italic; }
+.gach-dau { list-style: disc; padding-left: 20px; }
+.dai-bao { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px; background: var(--chu-y-nhat); border-radius: 12px; }
+.dai-bao > :first-child { flex: 1 1 240px; }
+.td-hang { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+summary { color: var(--xanh); padding: 8px 0; width: fit-content; font-weight: 600; }
+summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.phim { display: grid; grid-template-columns: max-content 1fr; gap: 10px 24px; align-items: center; }
+.phim dt { display: inline-flex; gap: 4px; }
+.phim kbd { font: 600 13px/1 var(--chu); border: 1px solid var(--ke-dam); border-bottom-width: 2px; border-radius: 7px; padding: 5px 9px; background: var(--to); }
+.con { white-space: nowrap; color: var(--muc-nhat); font-size: 14px; }
+.con b { font-weight: 700; font-size: 17px; color: var(--muc); }
+.con.do, .con.do b { color: var(--do); }
+.con.nhat b { color: inherit; }

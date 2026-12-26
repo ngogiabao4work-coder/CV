@@ -1,0 +1,14 @@
+/* ===== CÀI ĐẶT ===== */
+.cd { border-top: 2px solid var(--muc); padding: 10px 0 34px; }
+.cd-dan { max-width: 72ch; margin: 2px 0 14px; }
+.cd h2 { margin-bottom: 6px; }
+.cd-muc { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 4px 24px; padding: 12px 0; border-top: 1px solid var(--ke); }
+.cd-than { display: grid; gap: 6px; }
+.ai-chon { border: 1px solid var(--ke); border-bottom: 0; padding: 12px 16px; }
+.ai-chon:last-child { border-bottom: 1px solid var(--ke); margin-bottom: 14px; }
+.ai-chon.dang { background: var(--to); }
+.ai-mo { padding-left: 27px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.khoa .nhap { flex: 1 1 200px; width: auto; min-width: 0; }
+@media (max-width: 760px) {
+  .cd-muc { grid-template-columns: minmax(0, 1fr); }
+}

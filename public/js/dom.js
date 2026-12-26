@@ -52,7 +52,7 @@ export const thay = (el, ...con) => {
   return them(el, con);
 };
 
-// Vài biểu tượng nét thẳng, vẽ tay trên lưới 20.
+// Vài biểu tượng nét tròn, vẽ tay trên lưới 20.
 const NET = {
   tim: 'M9 3a6 6 0 1 0 0 12A6 6 0 0 0 9 3M13.5 13.5 18 18',
   lich: 'M3 5h14v12H3zM3 9h14M7 2.5v4M13 2.5v4',
@@ -69,6 +69,11 @@ const NET = {
   gui: 'M3 10h13M11 5l5 5-5 5',
   mo_rong: 'M5 8l5 5 5-5',
   anh: 'M3 4h14v12H3zM3 13l4-4 4 4 2-2 4 4M13 7.5h.01',
+  nguoi: 'M10 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3.5 17c.5-3.2 3.2-5 6.5-5s6 1.8 6.5 5',
+  tep: 'M5 2.5h7l3.5 3.5v11.5h-10.5zM12 2.5V6h3.5M8 10h5M8 13.5h5',
+  sao: 'M10 2.5l2.3 4.8 5.2.7-3.8 3.6.9 5.2-4.6-2.5-4.6 2.5.9-5.2L2.5 8l5.2-.7z',
+  thung: 'M4 6h12M8 6V3.5h4V6M5.5 6l.8 11h7.4l.8-11',
+  hoi: 'M7.5 7.5a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.1.9-1.1 1.800M10 14.5v.1',
   lam_moi: 'M16 10a6 6 0 1 1-2-4.5M16 3v4h-4',
 };
 export function bt(ten) {

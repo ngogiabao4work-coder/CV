@@ -4,10 +4,10 @@ import { hien, thu, docNgay, conLai, cong, laNghi } from './ngay.js';
 
 /* ---------- Bìa và bốn tab ---------- */
 export const PHAN = [
-  ['gom', 'Gom', 'tìm tin về'],
-  ['cv', 'CV', 'có gì, thiếu gì'],
-  ['duyet', 'Duyệt', 'so tin với CV'],
-  ['dang', 'Đăng', 'hôm nay, đã gửi đâu'],
+  ['gom', 'Gom', 'tim'],
+  ['cv', 'CV', 'nguoi'],
+  ['duyet', 'Duyệt', 'dau'],
+  ['dang', 'Đăng', 'gui'],
 ];
 const soTab = {};
 let dongGom;
@@ -15,12 +15,12 @@ let dongGom;
 function veDau() {
   const NS = 'http://www.w3.org/2000/svg';
   const s = document.createElementNS(NS, 'svg');
-  s.setAttribute('viewBox', '0 0 26 26');
+  s.setAttribute('viewBox', '0 0 34 34');
   s.setAttribute('aria-hidden', 'true');
-  for (const [d, to] of [['M2 3h9l3 4h10v17H2z', 0], ['M7 20a7 7 0 0 1 7-7M7 20a12 12 0 0 1 12-9', 0], ['M5 18h4v4H5z', 1]]) {
+  for (const [d, lop] of [['M10 0h14a10 10 0 0 1 10 10v14a10 10 0 0 1-10 10H10A10 10 0 0 1 0 24V10A10 10 0 0 1 10 0z', 'dau-nen'], ['M9 17a8 8 0 0 1 8 8M9 10a15 15 0 0 1 15 15', 'dau-net'], ['M11 21a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z', 'dau-to']]) {
     const p = document.createElementNS(NS, 'path');
     p.setAttribute('d', d);
-    p.setAttribute('class', to ? 'dau-to' : 'dau-net');
+    p.setAttribute('class', lop);
     s.append(p);
   }
   return s;
@@ -30,9 +30,9 @@ export function veBia() {
   thay(
     document.getElementById('bia'),
     h('a', { class: 'ten-app', href: '#/dang', 'aria-label': 'Radar Thực Tập, về việc hôm nay' }, veDau(), h('span', {}, 'Radar Thực Tập')),
-    h('nav', { class: 'tab', 'aria-label': 'Bốn phần' }, PHAN.map(([id, ten, phu]) => {
+    h('nav', { class: 'tab', 'aria-label': 'Bốn phần' }, PHAN.map(([id, ten, bieu]) => {
       soTab[id] = h('span', { class: 'so' });
-      return h('a', { href: `#/${id}`, 'data-phan': id }, h('b', {}, ten, soTab[id]), h('small', {}, phu));
+      return h('a', { href: `#/${id}`, 'data-phan': id }, bt(bieu), h('span', {}, ten), soTab[id]);
     })),
     h('div', { class: 'bia-phai' }, dongGom, h('a', { href: '#/cai-dat', 'data-phan': 'cai-dat', 'aria-label': 'Cài đặt' }, bt('chinh'), h('span', { class: 'chu-dai' }, 'Cài đặt'))),
   );
@@ -234,13 +234,23 @@ export function nhanKet(ket, cau) {
   const dau1 = /^(?:Cân nhắc|Xem lại|Trả lời vài câu)/.exec(cau ?? '')?.[0];
   return dau1 === 'Trả lời vài câu' ? 'Chưa đủ để nói' : (dau1 ?? KET.hoi_them);
 }
+/** Nhãn tròn. kieu: '' (xanh), 'tot', 'chu-y', 'gap', 'im'. */
+export const nhanTron = (chu, kieu = '', bieu = null) => h('span', { class: `nhan-tron ${kieu}` }, bieu && bt(bieu), chu);
+/** Kết luận của một tin, dạng nhãn tròn. */
+export const nhanKetTron = (ket, cau) => (KET[ket] ? nhanTron(nhanKet(ket, cau), { nen_nop: 'tot', hoi_them: 'chu-y', khoan: 'im' }[ket]) : null);
+/** Hạn nộp bằng lời, dạng nhãn tròn: còn 3 ngày trở xuống thì đỏ, một tuần thì vàng cam. */
+export function hanTron(n) {
+  if (n === null || n === undefined) return nhanTron('Chưa rõ hạn', 'im');
+  if (n < 0) return nhanTron('Hết hạn', 'im');
+  return nhanTron(n === 0 ? 'Hạn hôm nay' : `Còn ${n} ngày`, n <= 3 ? 'gap' : n <= 7 ? 'chu-y' : 'im');
+}
 export const VUNG = { hcm: 'TP.HCM', binh_duong: 'Bình Dương', dong_nai: 'Đồng Nai', long_an: 'Long An', ba_ria_vung_tau: 'Bà Rịa Vũng Tàu', ha_noi: 'Hà Nội', da_nang: 'Đà Nẵng', tu_xa: 'Làm từ xa', khac: 'Nơi khác' };
 export const dau = (muc) => h('span', { class: `dau ${muc in MUC ? muc : 'chua_hoi'}`, 'aria-hidden': 'true' });
 export function dayDau(dem) {
   if (!dem?.bat_buoc) return null;
-  const cac = [['co', dem.co], ['moi_hoc', dem.moi_hoc], ['chua_tung', dem.thieu], ['chua_hoi', dem.chua_hoi]].flatMap(([m, n]) => Array(Math.min(n || 0, 12)).fill(m));
+  const cac = [['co', dem.co], ['moi_hoc', dem.moi_hoc], ['chua_tung', dem.thieu], ['chua_hoi', dem.chua_hoi]].flatMap(([m, n]) => Array(Math.min(n || 0, 8)).fill(m));
   const chu = `${dem.bat_buoc} yêu cầu bắt buộc: ${dem.co} có dùng thật, ${dem.moi_hoc} mới học, ${dem.thieu} thiếu, ${dem.chua_hoi} chưa hỏi`;
-  return h('span', { class: 'day-dau', role: 'img', 'aria-label': chu, title: chu }, cac.map(dau));
+  return h('span', { class: 'day-dau', role: 'img', 'aria-label': chu, title: chu }, h('span', {}, cac.map((m) => h('i', { class: m }))), `Có ${dem.co + dem.moi_hoc}/${dem.bat_buoc} yêu cầu`);
 }
 export const o = (nhan, dieuKhien, phu) => h('label', { class: 'o' }, h('span', {}, nhan), dieuKhien, phu && h('span', { class: 'nho' }, phu));
 /** Như o() nhưng cho cụm nhiều ô bên trong, nơi thẻ label không bọc được. */
