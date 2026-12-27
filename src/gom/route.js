@@ -28,8 +28,10 @@ export function routes(app) {
       const tuan = new Date(Date.now() - 7 * 864e5).toISOString();
       const cac = db.prepare(`SELECT n.*,
           (SELECT count(*) FROM tin t WHERE t.nguon_id = n.id AND t.thay_luc >= ?) AS tin_7_ngay,
-          (SELECT count(*) FROM tin t WHERE t.nguon_id = n.id AND t.thay_luc >= ? AND t.an = 0 AND t.trung_voi IS NULL) AS tin_hop_7_ngay
+          (SELECT count(*) FROM tin t WHERE t.nguon_id = n.id AND t.thay_luc >= ? AND t.an = 0 AND t.trung_voi IS NULL) AS tin_hop_7_ngay,
+          (SELECT max(0, l.thay - l.moi - l.trung - l.an) FROM luot_gom l WHERE l.nguon_id = n.id AND l.ket_thuc IS NOT NULL ORDER BY l.id DESC LIMIT 1) AS con_lai
         FROM nguon n ORDER BY n.id`).all(tuan, tuan);
+      // con_lai: lượt gần nhất thấy trong danh sách mà chưa mở kịp, hoặc mở không được
       return { nguon: cac.map(hien), loai: gom.loai.map(({ loai, ten, mo_ta, can_chrome, truong }) => ({ loai, ten, mo_ta, can_chrome, truong })) };
     }],
     ['POST', '/api/nguon', ({ body }) => {

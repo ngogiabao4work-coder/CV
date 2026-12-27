@@ -192,6 +192,36 @@ test('app tắt giữa chừng: lượt dở được khép lại, gom tiếp b�
   assert.equal((await o.nguon()).A.trang_thai, 'ok');
 });
 
+test('máy dùng app bản cũ: nguồn ra sau được thêm đúng một lần, xoá rồi thì không mọc lại', async (t) => {
+  const { app } = await moApp(t);
+  await app.gom.dong();
+  const cac = () => app.db.prepare('SELECT loai FROM nguon ORDER BY id').all().map((r) => r.loai);
+  const moi = NGUON.filter((n) => n.gieo_sau).map((n) => n.loai);
+  assert.deepEqual(moi, ['freehire', 'joboko', 'vieclam24h']);
+  // như dữ liệu của bản cũ: chưa có nguồn mới, chưa có dấu đã thêm; người dùng đã tự tắt YBox
+  app.db.exec("DELETE FROM nguon WHERE loai IN ('freehire','joboko','vieclam24h'); DELETE FROM cai_dat WHERE khoa = 'da_gieo'; UPDATE nguon SET bat = 0 WHERE loai = 'ybox'");
+  const cu = cac();
+  moPhan(app);
+  assert.deepEqual(cac(), [...cu, ...moi]);
+  assert.equal(app.db.prepare("SELECT bat FROM nguon WHERE loai = 'ybox'").get().bat, 0);
+  app.db.exec("DELETE FROM nguon WHERE loai = 'joboko'");
+  moPhan(app);
+  assert.ok(!cac().includes('joboko'));
+  assert.equal(cac().length, cu.length + 2);
+});
+
+test('màn Gom biết mỗi trang còn bao nhiêu tin thấy mà chưa mở', async (t) => {
+  const o = await moGia(t, { gieo: ['A'] });
+  o.lam = async function* (ctx) {
+    ctx.thay(10);
+    ctx.daCo();
+    yield tin(1);
+  };
+  assert.equal((await o.nguon()).A.con_lai, null);
+  await o.gomHet();
+  assert.equal((await o.nguon()).A.con_lai, 8);
+});
+
 test('gom thử: trả tối đa 5 tin, không lưu gì', async (t) => {
   const o = await moGia(t);
   const { A } = await o.nguon();

@@ -7,7 +7,7 @@ import { docThu } from '../thu.js';
 import { doanMayChu, quaImap } from '../imap.js';
 import { BiChan, LoiTrang, duocDi } from '../nguoi-di.js';
 import { laThucTap } from '../loc.js';
-import { moDan } from './chung.js';
+import { gopChu, moDan } from './chung.js';
 import { docTinLa } from './trang-bat-ky.js';
 
 const TRANG_BAO_VIEC = ['careerviet.vn', 'careerlink.vn', 'vietnamworks.com', 'topcv.vn', 'ybox.vn', 'jobsgo.vn', '123job.vn', 'linkedin.com', 'indeed.com', 'glints.com', 'joboko.com', 'smartrecruiters.com'];
@@ -39,7 +39,23 @@ const cuaTrang = (tu) => TRANG_BAO_VIEC.some((t) => tu.endsWith(`@${t}`) || tu.e
 export function linkTrongThu(thu) {
   return layLink(thu.html, 'https://khong.co/')
     .filter((x) => duocDi(x.link) && !x.link.startsWith('https://khong.co/') && !khongMo(x.link, x.chu) && x.chu.length >= 8 && laThucTap(x.chu))
-    .map((x) => ({ link: x.link, tieu_de: cat(x.chu, 200) }));
+    .map((x) => ({ link: linkLinkedin(x.link) ?? x.link, tieu_de: cat(x.chu, 200), the: theTrongThu(thu, x.chu) }));
+}
+
+/** Link đếm lượt bấm của LinkedIn thành link tin gọn, để thư nào cũng ra một địa chỉ. */
+export const linkLinkedin = (link) => {
+  const m = /^https:\/\/(?:[a-z]+\.)?linkedin\.com\/(?:comm\/)?jobs\/view\/(?:[^/?#]*-)?(\d{6,})/i.exec(link);
+  return m && `https://www.linkedin.com/jobs/view/${m[1]}/`;
+};
+
+/** Vài dòng ngay dưới tên việc trong thư (công ty, nơi làm), dừng khi tới tên việc khác. */
+function theTrongThu(thu, ten) {
+  const dong = htmlRaChu(thu.html).split('\n').map((d) => d.replace(/^- /, '').trim()).filter(Boolean);
+  const i = dong.findIndex((d) => d.includes(ten));
+  if (i < 0) return [];
+  const sau = dong.slice(i + 1, i + 4);
+  const het = sau.findIndex((d) => laThucTap(d) || d.length > 120);
+  return het < 0 ? sau : sau.slice(0, het);
 }
 
 /** Thư người dùng tự gửi cho mình và không gửi thêm ai. Thư gửi người khác là chuyện riêng, app không đụng tới. */
@@ -108,6 +124,8 @@ export default {
       } else if (cuaTrang(t.tu)) uv.push(...linkTrongThu(t).filter((x) => !ctx.nho.has(x.link)));
     }
     yield* moDan(ctx, uv, async (x) => {
+      // LinkedIn không cho máy đọc trang: chỉ dùng phần đã nằm trong thư
+      if (linkLinkedin(x.link)) return 'tu_gui' in x ? khongDoc(x) : tinTuThu(x);
       try {
         const { than, url } = await ctx.di.trang(x.link);
         const tin = docTinLa(than, x.tieu_de);
@@ -117,9 +135,16 @@ export default {
       } catch (e) {
         if (!(e instanceof BiChan || e instanceof LoiTrang)) throw e;
       }
-      if (!('tu_gui' in x)) return null;
-      // trang không cho đọc: vẫn giữ link người dùng tự gửi để khỏi mất, họ mở xem sau
-      return { tieu_de: x.tieu_de, cong_ty: '', noi_lam: '', chu_goc: `${x.tieu_de}\n${x.tu_gui}\n(App không đọc được trang này. Mở link để xem.)`, dang_ngay: null, goi_y: {}, tu_dan: true };
+      return 'tu_gui' in x ? khongDoc(x) : tinTuThu(x);
     });
   },
 };
+
+/** Trang không cho đọc: vẫn giữ link người dùng tự gửi để khỏi mất, họ mở xem sau. */
+const khongDoc = (x) => ({ tieu_de: x.tieu_de, cong_ty: '', noi_lam: '', chu_goc: `${x.tieu_de}\n${x.tu_gui}\n(App không đọc được trang này. Mở link để xem.)`, dang_ngay: null, goi_y: {}, tu_dan: true });
+
+/** Tin chỉ có tên việc, công ty, nơi làm lấy từ thư báo việc. */
+function tinTuThu(x) {
+  const [cong_ty = '', noi_lam = ''] = (x.the ?? []).flatMap((d) => d.split(/\s+·\s+/)).map((d) => cat(d, 200));
+  return { tieu_de: x.tieu_de, cong_ty, noi_lam, chu_goc: gopChu(x.tieu_de, (x.the ?? []).join('\n'), '(Lấy từ thư báo việc, chưa có mô tả. Mở link để đọc đủ.)'), dang_ngay: null, goi_y: {} };
+}

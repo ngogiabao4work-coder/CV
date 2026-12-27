@@ -6,7 +6,8 @@ import { NGUON as TAT_CA } from './nguon/index.js';
 import { taoChrome, taoDiChrome } from './chrome.js';
 import { BiChan, DaDung, DuTrang, LoiTrang, ngu as nguThat, taoNguoiDi } from './nguoi-di.js';
 
-const TOI_DA_TIN = 25; // số tin mở trong một lượt của một nguồn; còn lại để lượt sau
+const TOI_DA_TIN = 80; // số tin mở trong một lượt của một nguồn; còn lại để lượt sau
+const TOI_DA_GOI = 130; // cả trang danh sách lẫn trang tin, vẫn đi từng trang một, cách nhau vài giây
 const TOI_DA_LAU = 20 * 60000;
 const LAN_0_LA_HONG = 3;
 
@@ -27,6 +28,15 @@ export function moGom(app, { NGUON = TAT_CA, taoDi = taoNguoiDi, chrome = taoChr
   if (!db.prepare('SELECT 1 FROM nguon LIMIT 1').get()) {
     const them = db.prepare('INSERT INTO nguon (loai, ten, cau_hinh, bat) VALUES (?, ?, ?, ?)');
     for (const n of NGUON) for (const g of n.gieo ?? []) them.run(n.loai, g.ten, JSON.stringify(g.cau_hinh), g.bat ? 1 : 0);
+  }
+
+  // nguồn ra sau: máy đã có dữ liệu từ bản cũ thì thêm đúng một lần, người dùng xoá rồi thì thôi
+  const daGieo = app.caiDat.lay('da_gieo');
+  const chuaGieo = NGUON.filter((n) => n.gieo_sau && !daGieo.includes(n.loai));
+  if (chuaGieo.length) {
+    const them = db.prepare('INSERT INTO nguon (loai, ten, cau_hinh, bat) SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM nguon WHERE loai = ?)');
+    for (const n of chuaGieo) for (const g of n.gieo) them.run(n.loai, g.ten, JSON.stringify(g.cau_hinh), g.bat ? 1 : 0, n.loai);
+    app.caiDat.dat('da_gieo', [...daGieo, ...chuaGieo.map((n) => n.loai)]);
   }
 
   let dang = null; // {nguon_id, nguon, buoc, thay, moi}: đang chạy
@@ -52,7 +62,7 @@ export function moGom(app, { NGUON = TAT_CA, taoDi = taoNguoiDi, chrome = taoChr
     const tuyDi = { ten: loai.ten, hieu, ngu };
     const ctx = {
       cau_hinh: null,
-      di: loai.can_chrome ? taoDiChr({ ...tuyDi, chrome }) : taoDi(tuyDi),
+      di: loai.can_chrome ? taoDiChr({ ...tuyDi, chrome }) : taoDi({ ...tuyDi, toiDa: TOI_DA_GOI }),
       coLink: thu ? () => false : (link) => app.doc.coLink(link),
       thay: (n) => (dang.thay = dem.thay += n),
       daCo: () => dem.daCo++,

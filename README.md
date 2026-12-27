@@ -31,7 +31,7 @@ Mac hoặc Linux: vào thư mục app rồi chạy `npm start`.
 
 1. **CV → dán CV** (chữ hoặc tệp .docx). App tách ra từng việc, bạn bấm đúng hay sai. CV dạng PDF thì mở ra, chép chữ rồi dán.
 2. **CV → Lịch của bạn**: đi làm từ ngày nào, mấy ngày một tuần, mấy tháng, ở đâu.
-3. **Gom → Gom ngay**. Lượt đầu mất khoảng 10 phút vì app đi chậm như người đọc. Bạn làm việc khác trong lúc chờ.
+3. **Gom → Gom ngay**. Lượt đầu mất khoảng nửa tiếng vì app đi chậm như người đọc. Bạn làm việc khác trong lúc chờ.
 4. **Duyệt**: xem từng tin, bấm `S` (sẽ nộp), `G` (giữ), `B` (bỏ).
 
 Những ngày sau chỉ cần mở app và làm **một việc** ghi trên đầu màn Đăng.
@@ -41,10 +41,13 @@ Những ngày sau chỉ cần mở app và làm **một việc** ghi trên đầ
 | Trang | Cách lấy | Ghi chú |
 |---|---|---|
 | YBox, CareerViet, VietnamWorks, CareerLink | Đọc thẳng | Bật sẵn |
+| freehire.me | Cổng dữ liệu họ mở cho người tự tìm việc | Bật sẵn. Gom tin thực tập từ trang tuyển dụng của nhiều công ty lớn. Có tin cũ, nên mở trang gốc xem còn tuyển không |
+| JobOKO | Đọc thẳng | Bật sẵn |
+| Vieclam24h | Đọc trang danh sách | Bật sẵn. Trang không cho app mở từng tin, nên chỉ có phần yêu cầu |
 | Bosch, Avery Dennison, SGS, Grab, Flexport, Lalamove... | Trang tuyển dụng của công ty | Bật sẵn, thêm công ty khác được |
 | TopCV, JobsGO, 123job | Qua Chrome thật trên máy | Cần cài phần Chrome. Trang bắt kiểm tra thì bạn tự bấm qua |
-| Nhóm Facebook | Qua Chrome, bạn tự đăng nhập | Nên dùng tài khoản phụ, Facebook có thể khoá tài khoản khi thấy máy đọc |
-| Thư báo việc (LinkedIn, TopCV, Indeed...) | Đọc hộp thư qua IMAP | Chỉ xem, không đổi gì trong hộp thư. Cần mật khẩu ứng dụng |
+| Nhóm Facebook | Qua Chrome, bạn tự đăng nhập | Không nên dùng: Facebook không cho máy đọc tự động và có thể khoá tài khoản. An toàn hơn là tự lướt rồi bấm nút **Lưu tin này** |
+| Thư báo việc (LinkedIn, TopCV, Indeed...) | Đọc hộp thư qua IMAP | Chỉ xem, không đổi gì trong hộp thư. Cần mật khẩu ứng dụng. Tin LinkedIn chỉ có tên việc, công ty, nơi làm |
 | Trang bất kỳ | Dán link trang danh sách việc | Được khi trang có ghi dữ liệu việc làm theo chuẩn chung |
 | Dán tay | Dán chữ, ảnh chụp, hoặc nút trên thanh dấu trang | Đọc ảnh cần AI |
 

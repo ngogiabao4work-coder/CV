@@ -170,7 +170,7 @@ test('ô link: chặn link lạ và địa chỉ trong nhà', () => {
   assert.deepEqual(kiemLink({ link: '' }, { duocTrong: true }), { link: '' });
 });
 
-test('đang mở tin mà bị chặn thì dừng ngay; bốn tin hỏng liền cũng dừng; tin chưa rõ chỉ mở tám', async () => {
+test('đang mở tin mà bị chặn thì dừng ngay; bốn tin hỏng liền cũng dừng; tin chưa rõ chỉ mở một ít', async () => {
   const nhieu = (n, ten) => Array.from({ length: n }, (_, i) => `<a href="${cvLink('x'.repeat(i + 1))}">${ten} ${i}</a>`).join('');
   const [mo, ds] = [cvLink('x'), cvTim('thuc-tap-sinh-k-')];
   const chan = await layHet(careerviet, { trang: { [ds]: nhieu(5, 'Thực tập sinh kho'), [mo]: 403 } });
@@ -181,7 +181,7 @@ test('đang mở tin mà bị chặn thì dừng ngay; bốn tin hỏng liền c
   assert.equal(hong.daGoi.filter((u) => u.includes('/tim-viec-lam/')).length, 4);
   const trang = { [ds]: nhieu(20, 'Thực tập sinh nhân sự') };
   for (let i = 1; i <= 20; i++) trang[cvLink('x'.repeat(i))] = cvTin(`Tin ${i}`);
-  assert.equal((await layHet(careerviet, { trang })).tin.length, 8);
+  assert.equal((await layHet(careerviet, { trang })).tin.length, 15);
   trang[ds] = nhieu(20, 'Thực tập sinh mua hàng');
   assert.equal((await layHet(careerviet, { trang, toiDaTin: 3 })).tin.length, 3);
 });

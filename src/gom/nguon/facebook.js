@@ -2,10 +2,11 @@
 // Chỉ lấy chữ của bài và link bài. Không lấy tên, ảnh, số điện thoại của người đăng thành trường riêng.
 import { Loi } from '../../loi/loi.js';
 import { cat, khoa, sach } from '../../loi/chu.js';
-import { BiChan, giuaKhoang } from '../nguoi-di.js';
+import { BiChan, LoiTrang, giuaKhoang } from '../nguoi-di.js';
 import { coTu, xepHang } from '../loc.js';
 
-const TU_CHAN = ['tạm thời bị chặn', 'temporarily blocked', 'bạn đã bị hạn chế', "you're restricted", 'xác nhận danh tính', 'confirm your identity', 'checkpoint', 'captcha', 'security check', 'kiểm tra bảo mật', 'tài khoản của bạn đã bị khóa', 'your account has been locked', 'xác minh tài khoản'];
+const TU_CHAN = ['tạm thời bị chặn', 'temporarily blocked', 'bạn đã bị hạn chế', "you're restricted", 'xác nhận danh tính', 'confirm your identity', 'checkpoint', 'captcha', 'security check', 'kiểm tra bảo mật', 'tài khoản của bạn đã bị khóa', 'your account has been locked', 'xác minh tài khoản',
+  'automated behavior', 'automated behaviour', 'hành vi tự động', 'unusual activity', 'hoạt động bất thường', 'suspicious activity', 'hoạt động đáng ngờ', "can't use this feature", 'không thể sử dụng tính năng này', 'không dùng được tính năng này', 'going too fast', 'quá nhanh', 'account restricted', 'tài khoản bị hạn chế', 'account suspended', 'đình chỉ', 'đã bị vô hiệu hóa', 'your account has been disabled', 'community standards', 'tiêu chuẩn cộng đồng', "confirm you're human", "confirm that you're human", 'xác nhận bạn là người', 'xác nhận rằng bạn là người', 'try again later', 'thử lại sau'];
 const TRANG_DANG_NHAP = /facebook\.com\/(?:login(?:\.php|\/|\?)|checkpoint|two_step_verification)/;
 const BAI = '[data-ad-rendering-role="story_message"], [data-ad-preview="message"], [data-ad-comet-preview="message"]';
 const CUON_TOI_DA = 10;
@@ -14,7 +15,10 @@ const DU_QUEN = 6; // gặp chừng này bài cũ liền nhau thì thôi
 /* Hai hàm dưới chạy trong trang, phải tự đứng một mình. */
 function trongTrang_xemChan(tu) {
   if (document.querySelector('input[name="email"]') && document.querySelector('input[name="pass"]')) return 'dang_nhap';
-  const chu = [document.title, ...[...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].map((d) => d.innerText || '')].join(' ').toLowerCase();
+  // trang không có bài nào thì cả trang có thể là lời cảnh báo; có bài thì chỉ nhìn hộp thoại, vì bài viết cũng hay nhắc mấy chữ này
+  const coBai = document.querySelector('[role="feed"] [data-ad-rendering-role], [role="article"], [data-ad-preview="message"], [data-ad-comet-preview="message"]');
+  const hop = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].map((d) => d.innerText || '');
+  const chu = [document.title, ...hop, coBai ? '' : (document.body?.innerText || '').slice(0, 3000)].join(' ').toLowerCase().replaceAll('\u2019', "'");
   return tu.some((x) => chu.includes(x)) ? 'chan' : '';
 }
 async function trongTrang_layBai(chon) {
@@ -61,7 +65,7 @@ export const laBaiTuyen = (chu) => /\b(?:tuyen|hiring|recruit\w*|we are looking|
 export default {
   loai: 'facebook',
   ten: 'Nhóm Facebook',
-  mo_ta: 'Đọc bài mới trong các nhóm bạn đã vào, bằng Chrome bạn tự đăng nhập. Nên dùng tài khoản phụ: Facebook có thể khoá tài khoản khi thấy máy đọc.',
+  mo_ta: 'Đọc bài mới trong các nhóm bạn đã vào, bằng Chrome bạn tự đăng nhập. Facebook không cho máy đọc tự động và có thể khoá tài khoản của bạn. An toàn hơn: tự lướt, gặp bài hay thì bấm nút Lưu tin này.',
   can_chrome: true,
   trang_mo: 'https://www.facebook.com/groups/feed/',
   truong: [{ khoa: 'nhom', ten: 'Link các nhóm', kieu: 'doan', bat_buoc: true, goi_y: 'Mỗi dòng một link, dạng https://www.facebook.com/groups/tennhom' }],
@@ -81,15 +85,18 @@ export default {
       if (ly === 'dang_nhap') throw new BiChan('Facebook đòi đăng nhập. Bấm Mở Chrome, tự đăng nhập trong cửa sổ đó, rồi bấm gom lại.');
       if (ly) throw new BiChan('Facebook đang cảnh báo hoặc bắt xác minh. App đã dừng. Bạn xem cửa sổ Chrome, làm theo Facebook, và nghỉ vài ngày rồi hãy gom lại.');
     };
-    let lay = 0;
     const cac = ctx.cau_hinh.nhom.split('\n');
+    const moiNhom = Math.ceil(ctx.toiDaTin / cac.length); // chia đều, không để nhóm đầu ăn hết
+    let thayBai = 0;
     for (const [i, nhom] of cac.entries()) {
       ctx.buoc(`Đang đọc nhóm ${i + 1}/${cac.length}`);
       await di.trang(`${nhom}?sorting_setting=CHRONOLOGICAL`, { cuon: 1 });
       await chan();
       let quen = 0;
-      for (let c = 0; c < CUON_TOI_DA && quen < DU_QUEN && lay < ctx.toiDaTin; c++) {
+      let lay = 0;
+      for (let c = 0; c < CUON_TOI_DA && quen < DU_QUEN && lay < moiNhom; c++) {
         for (const b of await di.tab.evaluate(trongTrang_layBai, BAI)) {
+          thayBai++;
           const chu = sach(b.chu);
           const link = linkBai(b.link, nhom.split('/').pop());
           if (link && ctx.coLink(link)) {
@@ -109,5 +116,6 @@ export default {
         await chan();
       }
     }
+    if (!thayBai) throw new LoiTrang('App không đọc được bài nào. Có thể bạn chưa được duyệt vào nhóm, hoặc Facebook đã đổi cách hiện.');
   },
 };

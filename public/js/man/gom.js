@@ -53,7 +53,7 @@ export function mo({ vo, duong, signal }) {
       sangDuyet.hidden = lanDau;
       ten = lanDau ? 'Chưa gom lần nào' : hopLe ? `7 ngày qua có ${hopLe} tin hợp` : '7 ngày qua chưa có tin nào hợp';
       cau = [
-        lanDau && bat > 0 && `Bấm Gom ngay, app sẽ vào ${bat} trang bên dưới tìm tin giúp bạn. Lần đầu mất khoảng 10 phút, bạn cứ làm việc khác.`,
+        lanDau && bat > 0 && `Bấm Gom ngay, app sẽ vào ${bat} trang bên dưới tìm tin giúp bạn. Lần đầu mất khoảng nửa tiếng, bạn cứ làm việc khác.`,
         !bat && 'Chưa có trang nào để tìm. Bật ít nhất một trang bên dưới.',
         cuoi && `Lần gom gần nhất: ${luc(cuoi.luc, kho.hom_nay)}, ${cuoi.moi ? `thêm ${cuoi.moi} tin mới` : 'không có tin mới'}.`,
         hong > 0 && `${hong} trang đang trục trặc, xem cách xử lý bên dưới.`,
@@ -142,7 +142,7 @@ export function mo({ vo, duong, signal }) {
     };
     const chu = !n.lan_cuoi && !n.tin_7_ngay ? (canChrome ? 'Cần Chrome trên máy bạn' : n.bat ? 'Chưa gom lần nào' : '')
       : n.tin_hop_7_ngay ? `${n.tin_hop_7_ngay} tin hợp trong 7 ngày` : 'Chưa có tin hợp nào';
-    const phu = [n.tin_7_ngay > 0 && `Đã xem ${n.tin_7_ngay} tin`, n.lan_cuoi && luc(n.lan_cuoi, kho.hom_nay)].filter(Boolean).join(', ');
+    const phu = [n.tin_7_ngay > 0 && `Đã xem ${n.tin_7_ngay} tin`, n.con_lai > 0 && `còn ${n.con_lai} tin chưa mở`, n.lan_cuoi && luc(n.lan_cuoi, kho.hom_nay)].filter(Boolean).join(', ');
     return h('li', { class: `nguon ${n.bat ? '' : 'tat'} ${hong ? 'hong' : ''}`, 'data-nguon': n.id },
       h('div', { class: 'nguon-dong' },
         h('label', { class: 'cong-tac' }, h('input', { type: 'checkbox', role: 'switch', checked: Boolean(n.bat), 'aria-label': `Tìm ở ${n.ten}`, onchange: async (e) => {

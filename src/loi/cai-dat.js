@@ -4,11 +4,12 @@ import { giaoDich } from './giao-dich.js';
 
 export const MAC_DINH = {
   // Gom
-  tu_khoa: ['supply chain', 'chuỗi cung ứng', 'cung ứng', 'logistics', 'mua hàng', 'thu mua', 'sourcing', 'merchandise', 'merchandising', 'material planning', 'material control', 'purchasing', 'procurement', 'kế hoạch sản xuất', 'production planning', 'demand planning', 'tồn kho', 'inventory', 'kho vận', 'warehouse', 'xuất nhập khẩu'],
+  tu_khoa: ['supply chain', 'chuỗi cung ứng', 'cung ứng', 'logistics', 'mua hàng', 'thu mua', 'sourcing', 'merchandise', 'merchandising', 'material planning', 'material control', 'purchasing', 'procurement', 'kế hoạch sản xuất', 'production planning', 'demand planning', 'tồn kho', 'inventory', 'kho vận', 'warehouse', 'xuất nhập khẩu', 'order management', 'quản lý đơn hàng', 'theo dõi đơn hàng', 'production control', 'supply planning', 'fulfillment', 'freight', 'giao nhận', 'vận tải', 'kho hàng'],
   tu_loai: ['kinh doanh bất động sản', 'telesales', 'bảo hiểm nhân thọ'],
   khu_vuc: ['hcm', 'dong_nai', 'binh_duong'],
   chi_thuc_tap: true,
   tu_gom: false,
+  da_gieo: [], // các loại nguồn ra sau đã được thêm vào máy này
   // Điều kiện đi làm (phần CV)
   dieu_kien: { bat_dau_tu: null, ngay_tuan: null, so_thang: null, khu_vuc: [], con_sv_toi: null, toan_thoi_gian: null },
   // AI
@@ -43,6 +44,7 @@ const KIEM = {
   tu_khoa: laDsChu(100),
   tu_loai: laDsChu(100),
   khu_vuc: laDsChu(12),
+  da_gieo: laDsChu(50),
   ai_doc_tin: laMot('luat', 'claude', 'gemini'),
   gemini_model: laChuNgan,
   claude_model: laChuNgan,
