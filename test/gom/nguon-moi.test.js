@@ -105,3 +105,12 @@ test('thư báo việc LinkedIn: một địa chỉ gọn cho mỗi tin, kèm c�
   const html = '<p><a href="https://www.linkedin.com/comm/jobs/view/4012345678/?t=1">Logistics Intern</a></p><p>Công ty Hư Cấu · Bình Dương</p><p><a href="https://www.linkedin.com/comm/jobs/view/4012345679/?t=1">Purchasing Intern</a></p>';
   assert.deepEqual(linkTrongThu({ html }).map((x) => [x.link.at(-2), x.the]), [['8', ['Công ty Hư Cấu · Bình Dương']], ['9', []]]);
 });
+
+test('bộ lọc: việc ngành khác ở công ty logistics thì ẩn, có lý do; việc đúng ngành thì giữ', async () => {
+  const { lyDoAn } = await import('../../src/doc/loc.js');
+  const { MAC_DINH } = await import('../../src/loi/cai-dat.js');
+  const phieu = { han_nop: {}, noi_lam: { vung: ['hcm'] }, la_thuc_tap: true };
+  const an = (tieu_de) => lyDoAn({ tieu_de, cong_ty: 'Hư Cấu Logistics', chu_goc: 'logistics warehouse logistics supply chain' }, phieu, MAC_DINH, '2026-12-27');
+  for (const t of ['[HCM] Công ty Hư Cấu Logistics Tuyển Dụng Thực Tập Sinh HRBP', 'Marketing Intern', 'Thực tập sinh Kế toán']) assert.match(an(t), /ngành khác/, t);
+  for (const t of ['Intern, Planning', 'Operations Intern', 'Thực tập sinh Mua hàng', 'Công ty Truyền Thông Hư Cấu tuyển thực tập sinh Kho']) assert.equal(an(t), null, t);
+});

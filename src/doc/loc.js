@@ -3,6 +3,9 @@ import { khoa } from '../loi/chu.js';
 import { hienNgay } from '../loi/ngay.js';
 import { TEN_VUNG } from './vung.js';
 
+/** Phần vị trí trong tiêu đề, bỏ tên công ty đứng trước chữ "tuyển dụng". */
+const viTri = (tieuDe) => khoa(tieuDe).replace(/^.*?\btuyen(?: dung)? /, '');
+
 const nhoTu = new WeakMap();
 function dsKhoa(ds) {
   let r = nhoTu.get(ds);
@@ -18,6 +21,9 @@ function soLan(than, k, toiDa) {
   return n;
 }
 
+// Công ty logistics cũng tuyển nhân sự, marketing: mô tả đầy chữ "logistics" nhưng việc thì không phải.
+const NGANH_KHAC = /\b(?:hr|hrbp|human resources?|nhan su|tuyen dung nhan|talent|recruiter|marketing|ke toan|accounting|accountant|kiem toan|livestream|design(?:er)?|thiet ke|content|media|truyen thong|social|photo\w*|finance|tai chinh|legal|phap che|developer|software|partnerships?)\b/;
+
 /**
  * @param tin {tieu_de, cong_ty, chu_goc}
  * @param dat {tu_khoa, tu_loai, khu_vuc, chi_thuc_tap}
@@ -32,7 +38,11 @@ export function lyDoAn(tin, phieu, dat, homNay) {
   const dau = ` ${khoa(`${tin.tieu_de} ${phieu.vi_tri ?? ''}`)} `;
   const loaiDau = co(`${dau}${khoa(tin.cong_ty)} `, dat.tu_loai)[0];
   if (loaiDau) return `Có từ bạn muốn loại: "${loaiDau.chu}"`;
-  if (!dat.tu_khoa.length || co(dau, dat.tu_khoa).length) return null;
+  if (!dat.tu_khoa.length) return null;
+  const viec = viTri(tin.tieu_de);
+  const khac = NGANH_KHAC.exec(viec);
+  if (khac && !co(` ${viec} `, dat.tu_khoa).length) return `Tiêu đề là việc ngành khác (${khac[0]})`;
+  if (co(dau, dat.tu_khoa).length) return null;
   const than = ` ${khoa(tin.chu_goc)} `;
   const loaiThan = co(than, dat.tu_loai)[0];
   if (loaiThan) return `Có từ bạn muốn loại: "${loaiThan.chu}"`;
